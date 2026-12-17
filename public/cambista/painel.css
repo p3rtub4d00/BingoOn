@@ -1,0 +1,34 @@
+/* Ajustes exclusivos do cambista sobre o layout administrativo responsivo. */
+.cambista-panel-body .admin-content { max-width:1600px; }
+.cambista-panel-body .link-afiliado-wrapper { display:flex; flex-direction:row; gap:10px; align-items:stretch; margin-top:18px; }
+.cambista-panel-body #cambista-link { flex:1 1 0; width:0; min-width:0; font-family:inherit; }
+.cambista-panel-body #btn-copiar-link { flex:0 0 auto; width:auto; min-height:46px; padding:10px 22px; }
+.cambista-panel-body .admin-status-section .cambista-finance-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.cambista-panel-body .admin-status-section .status-item:first-child .status-value { font-size:23px; }
+.cambista-panel-body .admin-status-section > h2 { margin:0 0 14px; }
+.cambista-panel-body .tabela-relatorio-container { width:100%; max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; }
+.cambista-panel-body .relatorio-vendas { min-width:660px; width:100%; }
+.cambista-panel-body .area-titulo-botoes { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+.cambista-panel-body .area-titulo-botoes h3 { margin:0; font-size:16px; }
+.cambista-panel-body #custo-venda { font-size:16px!important; padding:12px 14px; background:#edf8f3; border-radius:10px; }
+.cambista-panel-body #cartelas-preview-container { max-width:100%; min-width:0; }
+.cambista-panel-body .status-message { overflow-wrap:anywhere; }
+@media(max-width:900px) {
+ .cambista-panel-body .admin-content { width:100%; margin-left:0; padding:22px 16px 32px; }
+ .cambista-panel-body .admin-section { scroll-margin-top:84px; }
+ .cambista-panel-body .link-afiliado-wrapper { flex-direction:column; }
+ .cambista-panel-body #cambista-link { width:100%; flex:auto; }
+ .cambista-panel-body #btn-copiar-link,.cambista-panel-body #btn-gerar-manual { width:100%!important; min-height:46px; }
+ .cambista-panel-body .admin-status-section .status-label { font-size:12px; }
+ .cambista-panel-body .card.admin-section { padding:20px 17px; }
+}
+@media(max-width:520px) {
+ .cambista-panel-body .admin-status-section .cambista-finance-grid { grid-template-columns:minmax(0,1fr); }
+ .cambista-panel-body .admin-status-section .status-item { min-height:98px; }
+ .cambista-panel-body .content-header h1 { font-size:25px; }
+ .cambista-panel-body .area-titulo-botoes { align-items:stretch; flex-direction:column; }
+}
+@media print {
+ .cambista-panel-body .admin-topbar,.cambista-panel-body .admin-sidebar,.cambista-panel-body .admin-backdrop,.cambista-panel-body .admin-skip-link { display:none!important; }
+ .cambista-panel-body .admin-content { margin:0; padding:0; width:100%; }
+}

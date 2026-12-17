@@ -4,71 +4,51 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Painel do Cambista</title>
-    <link rel="stylesheet" href="../admin/admin.css">
+    <link rel="stylesheet" href="/admin/admin.css?v=20261217">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <style>
-        /* Estilos adicionais para o link de afiliado */
-        .link-afiliado-wrapper {
-            display: flex;
-            gap: 10px;
-            margin-top: 10px;
-            align-items: stretch;
-        }
-        #cambista-link {
-            flex-grow: 1;
-            min-width: 0;
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 1.05em;
-            background-color: #f4f7f6;
-        }
-        #btn-copiar-link {
-            width: auto;
-            flex-shrink: 0;
-            padding: 10px 15px;
-        }
-
-        @media (max-width: 768px) {
-            .link-afiliado-wrapper {
-                flex-direction: column;
-            }
-
-            #btn-copiar-link {
-                width: 100%;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="/admin/layout.css?v=20261217">
+    <link rel="stylesheet" href="/cambista/painel.css?v=20261217">
+    <script src="/admin/layout.js?v=20261217" defer></script>
 </head>
-<body class="admin-panel-body">
+<body class="admin-panel-body cambista-panel-body">
 
-    <aside class="admin-sidebar">
-        <div class="logo pix-admin-logo"><span class="pix-admin-mark"><i></i><i></i><i></i><i></i></span><span><b>PIX <em>DO</em></b><strong>BINGO</strong><small>CAMBISTA</small></span></div>
-        <nav class="admin-nav">
-            <ul>
-                <li><a href="/cambista/painel.html" class="ativo">Painel</a></li>
-            </ul>
-        </nav>
-        <div class="logout-link">
-            <a href="/cambista/logout">Sair</a>
-        </div>
+    <a href="#admin-main" class="admin-skip-link">Ir para o conteúdo</a>
+    <header class="admin-topbar">
+        <div class="admin-topbar-brand"><strong>BINGOON</strong><small>Painel do cambista</small></div>
+        <button type="button" class="admin-menu-toggle" id="admin-menu-toggle" aria-controls="admin-sidebar" aria-expanded="false" aria-label="Abrir menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button>
+    </header>
+    <button type="button" class="admin-backdrop" id="admin-backdrop" aria-label="Fechar menu" tabindex="-1" hidden></button>
+    <aside class="admin-sidebar" id="admin-sidebar" aria-label="Navegação do cambista">
+        <div class="admin-brand"><span class="admin-brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span><strong>BINGOON</strong><small>PAINEL DO CAMBISTA</small></span></div>
+        <button type="button" class="admin-menu-close" id="admin-menu-close" aria-label="Fechar menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        <p class="admin-nav-caption">Sua operação</p>
+        <nav class="admin-nav" aria-label="Menu principal"><ul>
+            <li><a href="/cambista/painel.html" class="ativo" aria-current="page">Visão geral</a></li>
+            <li><a href="#afiliado">Meu link de afiliado</a></li>
+            <li><a href="#venda">Emitir cartelas</a></li>
+            <li><a href="#comissoes">Extrato de comissões</a></li>
+        </ul></nav>
+        <p class="admin-sidebar-note">Suas vendas e comissões<br>em um só lugar.</p>
+        <div class="logout-link"><a href="/cambista/logout">Sair do painel</a></div>
     </aside>
 
-    <main class="admin-content">
+    <main class="admin-content" id="admin-main" tabindex="-1">
         <header class="content-header">
-            <h1 id="cambista-welcome">Bem-vindo, Carregando...</h1>
+            <div><p class="admin-page-eyebrow">PAINEL DO CAMBISTA</p><h1 id="cambista-welcome">Carregando seu painel...</h1><p class="admin-page-description">Acompanhe seu saldo, emita cartelas e consulte suas comissões.</p></div>
         </header>
 
-        <section class="card admin-section">
+        <section class="card admin-section" id="afiliado">
             <h2>Meu Link de Afiliado (Venda Online)</h2>
             <p>Envie este link para seus clientes. As compras feitas através dele gerarão <strong>30% de comissão</strong> para você.</p>
             <div class="form-grupo-admin link-afiliado-wrapper">
-                <input type="text" id="cambista-link" value="Carregando seu link..." readonly>
+                <input type="text" id="cambista-link" aria-label="Seu link de afiliado" value="Carregando seu link..." readonly>
                 <button id="btn-copiar-link" class="btn-comprar btn-comprar-azul">Copiar</button>
             </div>
         </section>
 
         <section class="card admin-section admin-status-section">
             <h2>Minhas Finanças</h2>
-            <div class="status-grid" style="grid-template-columns: 1fr 1fr;">
+            <div class="status-grid cambista-finance-grid">
                 <div class="status-item">
                     <span class="status-label">Créditos para Venda Física (Pré-pago):</span>
                     <span class="status-value status-destaque" id="cambista-saldo">R$ --,--</span>
@@ -80,7 +60,7 @@
             </div>
         </section>
 
-        <section class="card admin-section">
+        <section class="card admin-section" id="venda">
             <h2>Registrar Venda Física (Debita do Saldo)</h2>
             <p>Preencha os dados do cliente e a quantidade. O valor será debitado do seu saldo de créditos.</p>
             <form id="form-gerar-cartelas-cambista">
@@ -112,7 +92,7 @@
             </div>
         </section>
         
-        <section class="card admin-section">
+        <section class="card admin-section" id="comissoes">
             <h2>Meu Extrato de Comissões Online (Afiliado)</h2>
             <div class="tabela-relatorio-container">
                 <table class="relatorio-vendas">
