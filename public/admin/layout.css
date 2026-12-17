@@ -168,3 +168,28 @@ body.admin-panel-body {
   .admin-panel-body .admin-content { width:100%; margin:0; padding:0; }
   .admin-panel-body .card.admin-section { border:0; box-shadow:none; margin:0; padding:0; }
 }
+
+/* Ações da licença e conexão: mesmo padrão visual do painel. */
+.admin-panel-body #mercadopago .programacao-acoes{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:20px 0}
+.admin-panel-body #mercadopago .programacao-acoes button,
+.admin-panel-body #bingo-master-status button{
+ appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:12px 18px;border:1px solid transparent;border-radius:10px;background:#103c4e;color:#fff;font:600 14px/1.4 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 4px #103c4e0c;transition:background .15s,box-shadow .15s;white-space:normal;text-align:center
+}
+.admin-panel-body #mercadopago #mp-atualizar{background:#f2f7fa;border-color:#d7e3eb;color:#234657}
+.admin-panel-body #mercadopago #mp-desconectar{background:#fff2f3;border-color:#f1d3d8;color:#a33348}
+.admin-panel-body #bingo-master-status button{background:#087e64;color:#fff}
+.admin-panel-body #mercadopago .programacao-acoes button:hover:not(:disabled),
+.admin-panel-body #bingo-master-status button:hover:not(:disabled){filter:brightness(.94);box-shadow:0 3px 10px #103c4e18}
+.admin-panel-body #mercadopago .programacao-acoes button:focus-visible,
+.admin-panel-body #bingo-master-status button:focus-visible{outline:3px solid #36ca9e;outline-offset:3px}
+.admin-panel-body #mercadopago .programacao-acoes button:disabled,
+.admin-panel-body #bingo-master-status button:disabled{opacity:.55;cursor:wait;box-shadow:none}
+.admin-panel-body #mercadopago .programacao-acoes button[hidden]{display:none!important}
+.admin-panel-body #bingo-master-status form{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.admin-panel-body #bingo-master-status label{width:100%;max-width:420px}
+.admin-panel-body #bingo-master-status input{width:100%;min-height:46px;box-sizing:border-box;border:1px solid #d6e1e7;border-radius:10px;font:14px Inter,system-ui,sans-serif}
+@media(max-width:600px){
+ .admin-panel-body #mercadopago .programacao-acoes{display:grid;grid-template-columns:minmax(0,1fr)}
+ .admin-panel-body #mercadopago .programacao-acoes button,.admin-panel-body #bingo-master-status button{width:100%}
+ .admin-panel-body #bingo-master-status form{align-items:stretch}
+}
