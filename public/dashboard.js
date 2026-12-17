@@ -35,14 +35,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const tickerTextoEl = document.getElementById('dash-ticker-texto');
     const dashboardQrImg = document.getElementById('dashboard-qr-img');
     const dashboardQrLink = document.getElementById('dashboard-qr-link');
-    const dashboardQrUrl = document.getElementById('dashboard-qr-url');
     const esperaEspecialCardEl = document.getElementById('espera-especial-card');
     const esperaEspecialDataEl = document.getElementById('espera-especial-data');
     const esperaEspecialValorEl = document.getElementById('espera-especial-valor');
     const esperaVencedorAtualEl = document.getElementById('espera-vencedor-atual');
     const esperaQrImg = document.getElementById('espera-qr-img');
     const esperaQrLink = document.getElementById('espera-qr-link');
-    const esperaQrUrl = document.getElementById('espera-qr-url');
     const faixaPromocionalEl = document.getElementById('dash-faixa-promocional');
     const faixaPromocionalTextoEl = document.getElementById('dash-faixa-promocional-texto');
     
@@ -341,9 +339,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function configurarQrCompra() {
-        if (!dashboardQrImg || !dashboardQrLink || !dashboardQrUrl) return;
+        if (!dashboardQrImg || !dashboardQrLink) return;
 
-        const destinoCompra = 'https://pix-do-bingo.onrender.com/';
+        const destinoCompra = new URL('/', window.location.origin).href;
         const qrEndpoint = 'https://api.qrserver.com/v1/create-qr-code/';
         const qrSrc = `${qrEndpoint}?size=280x280&margin=8&data=${encodeURIComponent(destinoCompra)}`;
 
@@ -351,8 +349,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (esperaQrImg) esperaQrImg.src = qrSrc;
         dashboardQrLink.href = destinoCompra;
         if (esperaQrLink) esperaQrLink.href = destinoCompra;
-        dashboardQrUrl.textContent = destinoCompra.replace(/^https?:\/\//, '');
-        if (esperaQrUrl) esperaQrUrl.textContent = destinoCompra.replace(/^https?:\/\//, '');
     }
 
     // --- PING (Anti-Queda) ---
@@ -900,5 +896,6 @@ document.addEventListener('DOMContentLoaded', () => {
     iniciarSlider();
     iniciarVencedoresCarousel();
 });
+
 
 
