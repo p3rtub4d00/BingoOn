@@ -67,7 +67,7 @@ function webhook(p,paid=payment()) {
             updateOne:async(q,u)=>commissions.set(q._id,u.$setOnInsert)},
         Advertisement:{findOne:async()=>null},
         confirmarVendaPix,conferirValorPagoPix,identificarEspecialPago,
-        PRECO_CARTELA:'999.00',PRECO_CARTELA_ESPECIAL_ATUAL:'999.00',
+        licencaMaster:{exigirVendas:async()=>{}},PRECO_CARTELA:'999.00',PRECO_CARTELA_ESPECIAL_ATUAL:'999.00',
         SORTEIO_ESPECIAL_DATAHORA:'special',estadoJogo:'ESPERANDO',numeroDoSorteio:500,
         gerarDadosCartela:sid=>({s_id:sid,c_id:String(++cards)}),
         console:{log(){},error(){}}
@@ -125,7 +125,7 @@ test('checkouts regular e especial guardam preço antes da chamada ao Mercado Pa
             hashAcesso: require('../lib/acesso-cartelas').hashAcesso,
             socket:{id:'socket',on:(event,fn)=>{handlers[event]=fn;}},
             process:{env:{BASE_URL:'https://example.test'}},mpClient:{}, clienteMP:async()=>({payment:new ctx.Payment(),contaId:'42',contexto:{}}), conferirRecebedor:()=>{},
-            PRECO_CARTELA:'5.00',PRECO_CARTELA_ESPECIAL_ATUAL:'10.00',congelarPrecoPix,
+            licencaMaster:{exigirVendas:async()=>{}},PRECO_CARTELA:'5.00',PRECO_CARTELA_ESPECIAL_ATUAL:'10.00',congelarPrecoPix,
             SORTEIO_ESPECIAL_DATAHORA:'special',validarIdentificadorEspecial,
             Payment:class { async create({body}) {
                 charged.push(body.transaction_amount);

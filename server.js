@@ -38,6 +38,9 @@ const { validarWebhookMP } = require('./lib/validar-webhook-mp');
 const { criarModelos: criarModelosMP, criarGestorMercadoPago, conferirRecebedor, registrarRotasMercadoPago } = require('./lib/mercadopago-oauth');
 const { criarGestorEspeciais, instante: instanteEspecial, podeVender: podeVenderEspecial, publicos: especiaisPublicos } = require('./lib/especiais-agendados');
 
+const { criarLicencaMaster } = require('./lib/licenca-master');
+const licencaMaster = criarLicencaMaster();
+
 // --- CONEXÃO COM MONGODB ---
 const MONGO_URI = process.env.MONGO_URI;
 
@@ -1046,6 +1049,11 @@ function checkAdmin(req, res, next) {
     return res.redirect('/admin/login.html');
 }
 
+app.get('/admin/api/licenca', checkAdmin, async (req, res) => {
+    const estado = await licencaMaster.consultar();
+    res.json({ success:true, ...estado });
+});
+
 app.get('/admin/session', checkAdmin, (req, res) => res.json({ success: true }));
 registrarRotasMercadoPago({ app, checkAdmin, gestor: gestorMP });
 
@@ -1178,7 +1186,7 @@ app.post('/admin/premios-e-preco', checkAdmin, async (req, res) => {
     }
 });
 
-app.post('/admin/gerar-cartelas', checkAdmin, async (req, res) => {
+app.post('/admin/gerar-cartelas', checkAdmin, licencaMaster.protegerHttp, async (req, res) => {
     try {
         const venda = await comProtecaoRegular(async () => {
         const dados = validarVendaManual(req.body, precoRodada());
@@ -1407,7 +1415,7 @@ app.get('/cambista/meu-status', checkCambista, async (req, res) => {
     res.json({ success: true, usuario: c.usuario, saldo: c.saldo_creditos, precoCartela: precoRodada(), oferta: { reservada: o.reservada, linha: o.linha, cheia: o.cheia, preco: precoRodada() } });
 });
 
-app.post('/cambista/gerar-cartelas', checkCambista, async (req, res) => {
+app.post('/cambista/gerar-cartelas', checkCambista, licencaMaster.protegerHttp, async (req, res) => {
     try {
         const { quantidade, nome, telefone } = req.body || {};
         const resultado = await comProtecaoRegular(() => realizarVendaCambista({
@@ -2038,6 +2046,7 @@ io.on('connection', async (socket) => {
     });
 
     socket.on('criarPagamento', async (dados, cb) => {
+        try { await licencaMaster.exigirVendas(); } catch(e) { return typeof cb === 'function' && cb({ success:false, message:e.message }); }
         const { nome, telefone, quantidade, refCode } = dados;
         let cambistaIdParaSalvar = null;
 
@@ -2080,6 +2089,7 @@ io.on('connection', async (socket) => {
     });
 
     socket.on('criarPagamentoEspecial', async (dados, cb) => {
+        try { await licencaMaster.exigirVendas(); } catch(e) { return typeof cb === 'function' && cb({ success:false, message:e.message }); }
         const { nome, telefone, quantidade, refCode } = dados;
         let cambistaIdParaSalvar = null;
 
@@ -2410,6 +2420,9 @@ async function inicializarMetaLinha(salvo) {
 
 // Inicialização
 (async () => {
+    await licencaMaster.consultar();
+    const timerLicenca = setInterval(() => licencaMaster.consultar().catch(() => {}), 60000);
+    timerLicenca.unref();
     await inicializarDados();
     await carregarConfiguracoes();
     const salvo = await GameState.findOne({ chave: 'estado_atual' });

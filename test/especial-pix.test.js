@@ -48,7 +48,7 @@ function fixture({savedId=original,metadataId,existing=false,tipo='especial',spe
             create:async doc=>{sales.set(doc._id,doc);return doc;}},
         Comissao:{findOne:async()=>null},Advertisement:{findOne:async()=>null},
         confirmarVendaPix,conferirValorPagoPix,identificarEspecialPago,
-        SORTEIO_ESPECIAL_DATAHORA:alterado,estadoJogo:'ESPERANDO',numeroDoSorteio:500,
+        licencaMaster:{exigirVendas:async()=>{}},SORTEIO_ESPECIAL_DATAHORA:alterado,estadoJogo:'ESPERANDO',numeroDoSorteio:500,
         gerarDadosCartela:id=>({s_id:id,c_id:'card'}),console:{log(){},error(){}}
     };
     const a=source.indexOf("app.post('/webhook-mercadopago'");
@@ -93,7 +93,7 @@ test('checkout captura identificador antes da API e ignora campo enviado pelo na
         hashAcesso: require('../lib/acesso-cartelas').hashAcesso,
         socket:{id:'socket',on:(event,fn)=>{handlers[event]=fn;}},
         process:{env:{BASE_URL:'https://example.test'}},mpClient:{}, clienteMP:async()=>({payment:new ctx.Payment(),contaId:'42',contexto:{}}), conferirRecebedor:()=>{},PRECO_CARTELA_ESPECIAL_ATUAL:'10.00',
-        SORTEIO_ESPECIAL_DATAHORA:original,validarIdentificadorEspecial,congelarPrecoPix,
+        licencaMaster:{exigirVendas:async()=>{}},SORTEIO_ESPECIAL_DATAHORA:original,validarIdentificadorEspecial,congelarPrecoPix,
         Payment:class{async create({body}){
             bodies.push(body);ctx.SORTEIO_ESPECIAL_DATAHORA=alterado;
             return {id:123,point_of_interaction:{transaction_data:{qr_code:'copy',qr_code_base64:'image'}}};

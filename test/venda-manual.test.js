@@ -12,7 +12,7 @@ function fixture(options = {}) {
     const end = source.indexOf("\napp.get('/admin/api/vendas'", start);
     let handler, generated = 0, saved = [], emissions = 0;
     const jogadores = {};
-    const scope = { app: { post(route, auth, callback) { handler = callback; } }, checkAdmin() {},
+    const scope = { licencaMaster: { protegerHttp(req,res,next) { next(); } }, app: { post(route, ...callbacks) { handler = callbacks.at(-1); } }, checkAdmin() {},
         precoRodada:()=>options.PRECO_CARTELA===undefined?'0.10':options.PRECO_CARTELA, mesmaCotacao:require('../lib/meta-linha').mesmaOferta, comProtecaoRegular: fn=>fn(), mesmaOferta: require('../lib/meta-linha').mesmaOferta, ofertaRodada:()=>({linha:100,cheia:500}), validarVendaManual, registrarVendaManual, PRECO_CARTELA: '0.10', sorteioEspecialEmAndamento: false,
         estadoJogo: 'ESPERANDO', numeroDoSorteio: 40,
         codigoManual: require('../lib/acesso-manual').codigoManual,
