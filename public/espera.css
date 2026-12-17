@@ -1,0 +1,13 @@
+.premium-wait{min-height:100vh;margin:0;background:
+ radial-gradient(circle at 50% 0%,rgba(39,223,134,.12),transparent 34%),
+ linear-gradient(180deg,#061626,#081b2c);font-family:'Inter',sans-serif;color:#fff;padding:0}
+.wait-shell{width:min(760px,100%);margin:auto;padding:20px 14px 40px}
+.wait-head{height:64px;display:flex;align-items:center;justify-content:space-between}.wait-back{color:#94a8ba;text-decoration:none;font-size:.72rem;font-weight:700}
+.wait-card{margin-top:14px;padding:30px;border:1px solid #1a3a52;border-radius:22px;background:linear-gradient(145deg,#0b2135,#0d293f);text-align:center;box-shadow:0 25px 70px rgba(0,0,0,.3)}
+.wait-status{display:inline-flex;align-items:center;gap:7px;color:#7aefb4;font-size:.62rem;font-weight:900;letter-spacing:.08em}.wait-status i{width:7px;height:7px;border-radius:50%;background:#25d87f;box-shadow:0 0 10px #25d87f}
+.wait-card .badge-id{display:inline-block;margin-left:8px;padding:6px 9px;border-radius:999px;background:#102f49;color:#acc0d0;font-size:.63rem}
+.wait-card h1{font-size:1.8rem;margin:18px 0 8px}.wait-card>p{max-width:560px;margin:0 auto;color:#90a5b8;font-size:.8rem;line-height:1.55}
+.wait-timer-label{margin-top:22px;color:#7f96a9;font-size:.65rem;font-weight:800;text-transform:uppercase}.wait-timer{font-size:4rem;font-weight:900;color:#fff;letter-spacing:-.04em;margin-top:3px}
+.wait-divider{height:1px;background:#1a3a52;margin:22px 0}
+.wait-card .cartela-jogador{max-width:380px}.wait-card .cartela-hash{color:#7990a4}
+@media(max-width:560px){.wait-card{padding:22px 12px}.wait-card h1{font-size:1.4rem}.wait-timer{font-size:3.2rem}}

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Admin - Bingo do Pix</title>
+    <link rel="stylesheet" href="/admin/admin.css?v=20261215">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/admin/layout.css?v=20261215">
+<script src="/admin/layout.js?v=20261215" defer></script>
+<link rel="stylesheet" href="/admin/programacao-premios.css?v=20261215">
+<script src="/admin/programacao-premios.js?v=20261215" defer></script>
+<link rel="stylesheet" href="/especiais-agendados.css?v=1">
+</head>
+<body class="admin-panel-body">
+
+    <a href="#admin-main" class="admin-skip-link">Ir para o conteúdo</a><header class="admin-topbar"><div class="admin-topbar-brand"><strong>PIX DO BINGO</strong><small>Visão geral</small></div><button type="button" class="admin-menu-toggle" id="admin-menu-toggle" aria-controls="admin-sidebar" aria-expanded="false" aria-label="Abrir menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button></header><button type="button" class="admin-backdrop" id="admin-backdrop" aria-label="Fechar menu" tabindex="-1" hidden></button><aside class="admin-sidebar" id="admin-sidebar" aria-label="Navegação administrativa"><div class="admin-brand"><span class="admin-brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span><strong>PIX DO BINGO</strong><small>PAINEL ADMINISTRATIVO</small></span></div><button type="button" class="admin-menu-close" id="admin-menu-close" aria-label="Fechar menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><p class="admin-nav-caption">Gerenciar</p><nav class="admin-nav" aria-label="Menu principal"><ul><li><a href="/admin/painel.html" class="ativo" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Visão geral</span></a></li><li><a href="/admin/vencedores.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v6a4 4 0 0 1-8 0V3Z"/><path d="M8 5H4v3a4 4 0 0 0 4 4m8-7h4v3a4 4 0 0 1-4 4M12 13v6m-4 2h8"/></svg><span>Vencedores</span></a></li><li><a href="/admin/relatorios.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l3 3v15H4V3h3Z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Vendas</span></a></li><li><a href="/admin/cambistas.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m1-16a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 5v1"/></svg><span>Cambistas</span></a></li><li><a href="/admin/comissoes.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18m-7 4h7v4h-7Z"/></svg><span>Comissões</span></a></li><li><a href="/admin/anuncios.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 16-6v16L3 14v-4Zm4 6 2 5h4l-2-4M22 8v8"/></svg><span>Publicidade</span></a></li></ul></nav><p class="admin-sidebar-note">Sua operação, organizada.<br>Do sorteio ao fechamento.</p><div class="logout-link"><a href="/admin/logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6m4-12 4 4-4 4m-6-4h10"/></svg><span>Sair do painel</span></a></div></aside>
+
+    <main class="admin-content" id="admin-main" tabindex="-1">
+        <header class="content-header"><div><p class="admin-page-eyebrow">Administrativo</p><h1>Visão geral</h1><p class="admin-page-description">Acompanhe a rodada e gerencie sua operação em um só lugar.</p></div></header><nav class="admin-quicklinks" aria-label="Atalhos do painel"><a href="#visao-geral">Resumo</a><a href="#venda-presencial">Cartelas manuais</a><a href="#programacao-premios">Prêmios e cartelas</a><a href="#configuracoes">Configurações</a></nav>
+
+        <section class="card admin-section admin-status-section" id="visao-geral">
+            <h2>Status Atual do Jogo</h2>
+            <div class="status-grid">
+                <div class="status-item">
+                    <span class="status-label">Status da rodada</span>
+                    <span class="status-value" id="admin-status-jogo">Carregando...</span>
+                </div>
+                 <div class="status-item">
+                    <span class="status-label">Sorteio atual</span>
+                    <span class="status-value" id="admin-sorteio-atual">#---</span>
+                </div>
+                 <div class="status-item">
+                    <span class="status-label">Tempo restante</span>
+                    <span class="status-value" id="admin-tempo-restante">--:--</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Jogadores reais</span>
+                    <span class="status-value" id="admin-jogadores-reais">--</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Próxima rodada #<span id="admin-proximo-sorteio-id">---</span></span>
+                    <span class="status-value" id="admin-vendas-proximo">-- cartelas (R$ --,--)</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Receita de hoje</span>
+                    <span class="status-value status-destaque" id="admin-receita-dia">R$ --,--</span>
+                </div>
+            </div>
+            <p id="admin-status-error" class="status-message status-error" style="display: none;"></p>
+        </section>
+
+
+        <section class="card admin-section" id="mercadopago">
+            <h2>Conta de recebimento · Mercado Pago</h2>
+            <p>Conecte a conta do responsável por este bingo para receber os Pix de cartelas e anúncios.</p>
+            <p id="mp-conexao-info" role="status" aria-live="polite">Consultando conexão...</p>
+            <div class="programacao-acoes">
+                <button type="button" id="mp-conectar" disabled>Conectar Mercado Pago</button>
+                <button type="button" id="mp-desconectar" hidden disabled>Desconectar conta</button>
+                <button type="button" id="mp-atualizar">Atualizar conexão</button>
+            </div>
+            <p id="mp-conexao-mensagem" role="status" aria-live="polite"></p>
+            <p>Ao trocar a conta, apenas os novos Pix usam o novo recebedor. Os Pix já gerados continuam na conta original.</p>
+        </section>
+
+        <section class="card admin-section" id="venda-presencial">
+            <h2>Cartelas para venda presencial</h2>
+            <p>Gere as cartelas e registre a venda no sorteio correspondente.</p>
+
+            <form id="form-gerar-cartelas">
+                <div class="form-grupo-admin">
+                    <label for="manual-nome">Nome do Jogador:</label>
+                    <input type="text" id="manual-nome" placeholder="Nome para o prêmio" required>
+                </div>
+                 <div class="form-grupo-admin">
+                    <label for="manual-telefone">Telefone (PIX):</label>
+                    <input type="tel" id="manual-telefone" placeholder="Telefone (opcional, para prêmio)">
+                </div>
+                 <div class="form-grupo-admin">
+                    <label for="quantidade-manual">Quantidade:</label>
+                    <input type="number" id="quantidade-manual" min="1" max="100" value="1" required>
+                </div>
+                <button type="submit" id="btn-gerar-manual" class="btn-comprar btn-comprar-azul" style="width: auto; margin-top: 10px;">Gerar e Registrar</button>
+            </form>
+
+            <hr>
+
+            <div id="cartelas-geradas-area">
+                <div class="area-titulo-botoes">
+                    <h3>Cartelas Geradas (Prontas para Imprimir):</h3>
+                    <button id="btn-imprimir" class="btn-comprar btn-destaque" style="display: none;">Imprimir Cartelas</button>
+                </div>
+                <p id="aviso-impressao"><i>Nenhuma cartela gerada ainda.</i></p>
+                <div id="cartelas-preview-container">
+                    </div>
+            </div>
+        </section>
+
+        <section class="card admin-section" id="programacao-premios">
+            <h2>Combinações de prêmios e cartelas</h2>
+            <p>Cadastre os valores e escolha como serão usados nas próximas rodadas. Participantes virtuais habilitados disputam a cartela cheia e a linha, exceto quando a linha está reservada aos jogadores reais.</p>
+            <form id="form-programacao-premios">
+                <div class="combinacao-grid">
+                    <label>Funcionamento<select id="modo-premios"><option value="fixo">Fixo</option><option value="aleatorio">Aleatório</option></select></label>
+                    <label>Combinação fixa<select id="combinacao-fixa"><option value="">Usar valores do Sorteio padrão</option></select></label>
+                </div>
+                <p>No aleatório, cada nova rodada escolhe uma das combinações ativas, com chances iguais. A mesma combinação pode se repetir.</p>
+                <div id="lista-combinacoes"></div>
+                <div class="programacao-acoes"><button type="button" id="adicionar-combinacao" disabled>Adicionar combinação</button><button type="submit" id="salvar-programacao" disabled>Salvar programação</button><button type="button" id="recarregar-programacao">Recarregar</button></div>
+                <p id="programacao-status" role="status" aria-live="polite">Carregando combinações...</p>
+            </form>
+        </section>
+
+        <section class="card admin-section" id="configuracoes">
+            <h2>Configurações do bingo</h2><p>Os valores do Sorteio padrão são usados quando o modo fixo está sem uma combinação selecionada.</p>
+            <p>Abra o grupo que deseja ajustar e salve as alterações. <a href="#programacao-premios">Gerenciar combinações fixas e aleatórias</a>.</p>
+            <form id="form-config"><details class="config-group" open><summary><span>Sorteio padrão<small>Prêmios, preço da cartela e intervalo entre rodadas.</small></span></summary><div class="config-fields">
+                <div class="form-grupo form-grupo-inline">
+                    <label for="premio-linha">Prêmio Linha (R$):</label>
+                    <input type="number" id="premio-linha" step="0.01" min="0.01" placeholder="Ex: 100.00" required>
+                </div>
+                 <div class="form-grupo form-grupo-inline">
+                    <label for="premio-cheia">Prêmio Cartela Cheia (R$):</label>
+                    <input type="number" id="premio-cheia" step="0.01" min="0" placeholder="Ex: 500.00" required>
+                </div>
+                 <div class="form-grupo form-grupo-inline">
+                    <label for="preco-cartela">Preço Cartela (R$):</label>
+                    <input type="number" id="preco-cartela" step="0.01" min="0.01" placeholder="Ex: 5.00" required>
+                </div>
+                <div class="form-grupo form-grupo-inline">
+                    <label for="duracao-espera">Tempo Espera (segundos):</label>
+                    <input type="number" id="duracao-espera" step="1" min="10" placeholder="Ex: 20" required>
+                </div>
+                <div class="form-grupo form-grupo-inline">
+                    <p id="meta-linha-status" role="status">Carregando saldo da meta...</p><small>Acumula vendas regulares confirmadas desde a atualização. Cada meta reserva uma linha aos jogadores reais. o excedente permanece. Alterações não mudam prêmios já anunciados.</small>
+                    <label for="proximo-alvo-linha-global">Meta por reserva de linha (R$):</label>
+                    <input type="number" id="proximo-alvo-linha-global" step="0.01" min="0.01" placeholder="Ex: 250.00" required>
+                </div>
+
+                
+                </div></details>
+<details class="config-group"><summary><span>Participantes virtuais<small>Controle manual para rodadas com ou sem vendas. Zero em qualquer limite desativa a partir da próxima rodada. Máximo de 1.000.</small></span></summary><div class="config-fields">
+                <div class="form-grupo form-grupo-inline">
+                    <label for="min_bots">Quantidade mínima:</label>
+                    <input type="number" id="min_bots" max="1000" step="1" min="0" placeholder="Ex: 80" required>
+                </div>
+                <div class="form-grupo form-grupo-inline">
+                    <label for="max_bots">Quantidade máxima:</label>
+                    <input type="number" id="max_bots" max="1000" step="1" min="0" placeholder="Ex: 150" required>
+                </div>
+                
+                </div></details>
+<details class="config-group"><summary><span>Faixa promocional<small>Mensagem de divulgação exibida no telão.</small></span></summary><div class="config-fields">
+                <div class="form-grupo form-grupo-inline">
+                    <label for="mostrar-promocao-dashboard">Mostrar Faixa?</label>
+                    <select id="mostrar-promocao-dashboard">
+                        <option value="true">Sim</option>
+                        <option value="false">Não</option>
+                    </select>
+                </div>
+                <div class="form-grupo form-grupo-inline">
+                    <label for="mensagem-promocional-dashboard">Mensagem da Faixa:</label>
+                    <input type="text" id="mensagem-promocional-dashboard" placeholder="Ex: 🔥 SORTEIO ESPECIAL HOJE ÀS 20H!">
+                </div>
+
+                
+                </div></details>
+<details class="config-group" hidden><summary><span>Sorteio especial<small>Agendamento, valor do prêmio e preço da cartela.</small></span></summary><div class="config-fields">
+                <div class="form-grupo form-grupo-inline">
+                    <label for="sorteio-especial-ativo">Ativar Sorteio Especial?</label>
+                    <select id="sorteio-especial-ativo" disabled>
+                        <option value="true">Sim, agendar e exibir</option>
+                        <option value="false">Não, desativar</option>
+                    </select>
+                </div>
+                <div class="form-grupo form-grupo-inline">
+                    <label for="sorteio-especial-datahora">Data/Hora do Sorteio:</label>
+                    <input type="datetime-local" id="sorteio-especial-datahora" disabled aria-describedby="especial-horario-info">
+                    <small id="especial-horario-info">Horário do sistema: UTC−4. Para ativar, escolha uma data e hora futuras.</small>
+                </div>
+                <div class="form-grupo form-grupo-inline">
+                    <label for="sorteio-especial-valor">Valor do Prêmio (R$):</label>
+                    <input type="number" id="sorteio-especial-valor" disabled step="0.01" min="0" placeholder="Ex: 1000.00">
+                </div>
+                 <div class="form-grupo form-grupo-inline">
+                    <label for="sorteio-especial-preco-cartela">Preço Cartela Especial (R$):</label>
+                    <input type="number" id="sorteio-especial-preco-cartela" disabled step="0.01" min="0.01" placeholder="Ex: 10.00" required>
+                </div>
+                
+            </div></details><div class="config-save"><button type="submit" id="btn-salvar-config" class="btn-comprar btn-destaque">Salvar Configurações</button></div></form>
+            <p id="config-status" class="status-message" style="display: none;"></p>
+        </section>
+
+        <section class="card admin-section"><h2>Recuperação de acesso dos clientes</h2><p>Confirme a titularidade pelo contato cadastrado e confira o código da solicitação. A autorização libera as compras existentes e permite vincular novas vendas manuais desse telefone até 24 horas após o pedido de acesso.</p><button type="button" id="atualizar-acessos-clientes">Atualizar solicitações</button><div id="lista-acessos-clientes" role="status"></div></section>
+        <section class="card admin-section" id="especiais-agendados">
+            <h2>Sorteios especiais agendados</h2>
+            <p>Cadastre vários especiais. Cada compra pertence ao sorteio escolhido. Horários em UTC−4. No horário marcado, o especial aguarda a rodada atual terminar.</p>
+            <form id="form-especial-agendado" class="especial-form">
+                <label>Nome do sorteio<input id="esp-nome" maxlength="100" required placeholder="Ex.: Especial de Natal"></label>
+                <label>Data e horário (UTC−4)<input id="esp-data" type="datetime-local" required></label>
+                <label>Prêmio cartela cheia (R$)<input id="esp-valor" type="number" min="0.01" max="10000000" step="0.01" required></label>
+                <label>Preço da cartela (R$)<input id="esp-preco" type="number" min="0.01" max="10000000" step="0.01" required></label>
+                <label class="especial-check"><input id="esp-vendas" type="checkbox" checked> Vendas abertas</label>
+                <div class="especial-form-acoes"><button type="submit" id="esp-salvar">Cadastrar especial</button><button type="button" id="esp-cancelar" hidden>Cancelar edição</button></div>
+            </form>
+            <p id="esp-mensagem" role="status"></p>
+            <button type="button" id="esp-atualizar">Atualizar lista</button>
+            <div id="esp-lista"></div>
+        </section>
+    </main>
+    
+    <script src="/socket.io/socket.io.js"></script> 
+    <script src="painel.js?v=multiplos-especiais1"></script>
+<script src="/admin/acessos.js"></script>
+<script src="/admin/especiais-agendados.js?v=1"></script>
+<script src="/admin/mercadopago.js?v=20261216"></script>
+</body>
+
+</html>
+

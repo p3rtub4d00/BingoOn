@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Telão | Pix do Bingo</title>
+  <meta name="theme-color" content="#061626">
+<link rel="stylesheet" href="dashboard.css?v=ads-space-20261019">
+<link rel="stylesheet" href="/dashboard-mobile.css?v=20261216-1">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="dashboard-body premium-dashboard">
+
+<div id="anuncio-espera-overlay" class="anuncio-espera-overlay">
+  <div class="anuncio-espera-container commercial-wait">
+    <div class="commercial-wait-head">
+      <div class="tv-brand large">
+        <span class="tv-brand-mark"><i></i><i></i><i></i><i></i></span>
+        <span><b>PIX <em>DO</em></b><strong>BINGO</strong></span>
+      </div>
+      <div class="commercial-countdown">
+        <span>PRÓXIMO SORTEIO</span>
+        <strong id="espera-cronometro-display">--:--</strong>
+        <small>O show vai começar em breve</small>
+      </div>
+      <div id="espera-especial-card" class="commercial-special oculto">
+        <span>ESPECIAL</span>
+        <strong id="espera-especial-valor">Prêmio: R$ --</strong>
+        <small id="espera-especial-data">Data: --</small>
+      </div>
+    </div>
+
+    <div class="commercial-main">
+      <section class="commercial-ad-stage" id="dashboard-ad-stage">
+        <div id="dashboard-ad-empty" class="commercial-ad-empty">
+          <span class="ad-space-label">ESPAÇO PUBLICITÁRIO</span>
+          <i class="fa-solid fa-bullhorn"></i>
+          <h2>Sua marca pode estar aqui.</h2>
+          <p>Anuncie no telão do Pix do Bingo e alcance quem acompanha cada sorteio.</p>
+        </div>
+        <img id="dashboard-ad-backdrop" class="commercial-ad-backdrop" alt="" aria-hidden="true">
+        <img id="dashboard-ad-image" class="commercial-ad-image" alt="Anúncio patrocinado">
+        <div class="commercial-ad-caption">
+          <span>PATROCINADO</span>
+          <strong id="dashboard-ad-company">Anuncie no Pix do Bingo</strong>
+        </div>
+      </section>
+
+      <aside class="commercial-ad-cta">
+        <span class="cta-kicker"><i class="fa-solid fa-bullhorn"></i> ANUNCIE AQUI</span>
+        <h2>Coloque sua marca no telão.</h2>
+        <p>Escolha o plano, pague por PIX e envie sua arte pelo celular.</p>
+        <a aria-label="Ver planos de publicidade" id="advertise-qr-link" href="/anuncie" target="_blank" rel="noopener noreferrer">
+          <img id="advertise-qr-img" alt="QR Code para anunciar no Pix do Bingo">
+        </a>
+        <strong>Escaneie e veja os planos</strong>
+        <small id="advertise-url">pix-do-bingo.onrender.com/anuncie</small>
+      </aside>
+    </div>
+
+    <div class="commercial-bottom">
+      <div id="espera-vencedores-carousel" class="commercial-info-card winner">
+        <span>ÚLTIMO GANHADOR</span>
+        <strong id="espera-vencedor-atual">Aguardando vencedor...</strong>
+      </div>
+
+      <div id="espera-cta-qr" class="commercial-info-card buy">
+        <div>
+          <span>JOGUE PELO CELULAR</span>
+          <strong>Compre suas cartelas</strong>
+          <small id="espera-qr-url" class="commercial-hidden-url">Carregando link...</small>
+        </div>
+        <a aria-label="Comprar cartelas" id="espera-qr-link" href="/" target="_blank" rel="noopener noreferrer"><img id="espera-qr-img" alt="QR para compra de cartelas"></a>
+      </div>
+    </div>
+
+    <div id="espera-vencedores-box" class="commercial-hidden-history">
+      <h3>Últimos vencedores</h3><div id="espera-vencedores-lista"><p>Nenhum ganhador ainda.</p></div>
+    </div>
+  </div>
+</div>
+
+<div id="anuncio-vencedor-overlay">
+  <div class="anuncio-vencedor-box">
+    <div class="winner-trophy"><i class="fa-solid fa-trophy"></i></div>
+    <h2 id="anuncio-vencedor-premio">BINGO!</h2>
+    <p id="anuncio-vencedor-nome">Nome do Jogador</p>
+  </div>
+</div>
+
+<section id="resultado-final-overlay" class="resultado-final-overlay" aria-hidden="true">
+  <div class="finale-confetti" aria-hidden="true">
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  </div>
+
+  <div class="resultado-final-shell">
+    <div class="finale-topbar">
+      <div class="tv-brand finale-brand">
+        <span class="tv-brand-mark"><i></i><i></i><i></i><i></i></span>
+        <span><b>PIX <em>DO</em></b><strong>BINGO</strong></span>
+      </div>
+      <span class="finale-status"><i></i> RODADA ENCERRADA</span>
+    </div>
+
+    <div class="finale-grid">
+      <div class="finale-hero">
+        <span class="finale-kicker">TEMOS UM GANHADOR!</span>
+        <div class="finale-trophy"><i class="fa-solid fa-trophy"></i></div>
+        <h1 id="finale-winner-name">Ganhador</h1>
+        <p class="finale-prize-label">CARTELA CHEIA</p>
+        <strong class="finale-prize-value" id="finale-prize-value">R$ 0,00</strong>
+
+        <div class="finale-meta-row">
+          <div><small>SORTEIO</small><strong id="finale-round-id">#---</strong></div>
+          <div><small>CARTELA</small><strong id="finale-card-id">---</strong></div>
+          <div><small>PARTICIPANTES</small><strong id="finale-participants">0</strong></div>
+        </div>
+      </div>
+
+      <aside class="finale-details">
+        <div class="finale-detail-card line-winner">
+          <span><i class="fa-solid fa-medal"></i> GANHADOR DA LINHA</span>
+          <strong id="finale-line-winner">Aguardando...</strong>
+          <small id="finale-line-value">R$ 0,00</small>
+        </div>
+
+        <div class="finale-detail-card numbers">
+          <span><i class="fa-solid fa-list-ol"></i> ÚLTIMOS NÚMEROS</span>
+          <div id="finale-last-numbers" class="finale-last-numbers"></div>
+        </div>
+
+        <div class="finale-detail-card next">
+          <span><i class="fa-regular fa-clock"></i> PRÓXIMA TELA</span>
+          <strong>Próximo sorteio em breve</strong>
+          <small>Retornando automaticamente em <b id="finale-countdown">25</b>s</small>
+        </div>
+      </aside>
+    </div>
+
+    <div class="finale-footer">
+      <span><i class="fa-solid fa-shield-halved"></i> Resultado registrado pelo sistema</span>
+      <span id="finale-finished-at">Encerrado agora</span>
+    </div>
+  </div>
+</section>
+
+<header class="dashboard-header">
+  <div class="tv-brand">
+    <span class="tv-brand-mark"><i></i><i></i><i></i><i></i></span>
+    <span><b>PIX <em>DO</em></b><strong>BINGO</strong></span>
+  </div>
+  <div class="tv-round-meta"><span>SORTEIO</span><strong id="dash-sorteio-id-header">#...</strong></div>
+  <div class="header-controls">
+    <div id="dash-estado-header" class="estado-texto estado-esperando">AGUARDANDO</div>
+    <button id="btn-toggle-som" title="Voz"><i class="fas fa-volume-xmark"></i></button>
+  </div>
+</header>
+
+<div class="dashboard-compat" aria-hidden="true" style="display:none">
+  <div id="lista-ganhadores"></div>
+  <div id="dash-headline-alert"></div>
+  <div id="dash-headline-sub"></div>
+  <div id="dash-ticker-texto"></div>
+</div>
+
+<section id="dash-faixa-promocional" class="oculto">
+  <div class="faixa-track"><span id="dash-faixa-promocional-texto">SORTEIO ESPECIAL HOJE! GARANTA SUAS CARTELAS NO QR CODE.</span></div>
+</section>
+
+<main class="dashboard-main-fullscreen reference-tv-layout">
+  <section class="reference-tv-stage">
+    <aside id="info-rodada" class="reference-tv-info">
+      <div class="tv-info-box">
+        <small>SORTEIO ATUAL</small>
+        <strong id="reference-tv-round">Rodada ao vivo</strong>
+        <span>Participantes <b id="dash-jogadores-total">--</b></span>
+      </div>
+      <div class="tv-info-box prize">
+        <small>PRÊMIO PRINCIPAL</small>
+        <strong class="text-pix-sidebar" id="dash-premio-cheia">R$ ...</strong>
+        <span>Linha: <b class="text-pix-sidebar" id="dash-premio-linha">R$ ...</b></span>
+      </div>
+      <div class="tv-winners">
+        <div class="tv-winner-card line">
+          <span><i class="fa-solid fa-medal"></i> GANHADOR DA LINHA</span>
+          <strong id="dash-vencedor-linha">Aguardando...</strong>
+        </div>
+        <div class="tv-winner-card full">
+          <span><i class="fa-solid fa-trophy"></i> CARTELA CHEIA</span>
+          <strong id="dash-vencedor-cheia">Aguardando...</strong>
+        </div>
+      </div>
+
+      <section id="acesso-mobile" class="tv-qr-primary">
+        <div class="tv-qr-copy">
+          <span class="tv-side-kicker"><i class="fa-solid fa-qrcode"></i> JOGUE PELO CELULAR</span>
+          <h3>Escaneie para comprar</h3>
+          <p>Compre suas cartelas pelo celular.</p>
+          <small id="dashboard-qr-url">Carregando link...</small>
+        </div>
+        <a aria-label="Comprar cartelas" id="dashboard-qr-link" href="/" target="_blank" rel="noopener noreferrer" class="tv-qr-link">
+          <img id="dashboard-qr-img" alt="QR Code para compra de cartelas" loading="lazy">
+        </a>
+      </section>
+    </aside>
+
+    <section class="reference-tv-machine" id="tv-machine">
+      <div class="tv-machine-art">
+        <img src="/imagens/bingo-machine-neon.svg" alt="Globo de bingo neon" class="tv-machine-image">
+
+        <div class="tv-mix-zone" id="tv-mix-zone" aria-hidden="true">
+          <i class="mix-ball mb1"></i><i class="mix-ball mb2"></i><i class="mix-ball mb3"></i>
+          <i class="mix-ball mb4"></i><i class="mix-ball mb5"></i><i class="mix-ball mb6"></i>
+          <i class="mix-ball mb7"></i><i class="mix-ball mb8"></i><i class="mix-ball mb9"></i>
+          <i class="mix-ball mb10"></i><i class="mix-ball mb11"></i><i class="mix-ball mb12"></i>
+        </div>
+
+        <div class="tv-dynamic-ball" id="tv-dynamic-ball"><span id="dash-ultimo-numero">--</span></div>
+        <div class="tv-draw-status" id="tv-draw-status">AGUARDANDO PRÓXIMA BOLA</div>
+      </div>
+
+      <div class="tv-recent-footer">
+        <span class="recent-footer-label"><i class="fa-solid fa-clock-rotate-left"></i> ÚLTIMOS</span>
+        <div class="recent-footer-balls">
+          <b id="dash-recente-1">--</b>
+          <b id="dash-recente-2">--</b>
+          <b id="dash-recente-3">--</b>
+          <b id="dash-recente-4">--</b>
+          <b id="dash-recente-5">--</b>
+        </div>
+      </div>
+
+      <div class="tv-machine-caption"><i></i> SORTEIO EM TEMPO REAL</div>
+    </section>
+
+    <section class="reference-tv-numbers tv-board right-called-numbers">
+      <div class="tv-board-head">
+        <h3 id="titulo-numeros-sorteados">NÚMEROS CHAMADOS</h3>
+        <span>AO VIVO</span>
+      </div>
+      <div id="dash-globo-numeros"></div>
+    </section>
+  </section>
+
+  <section class="tv-support-rail almost-only">
+    <section id="quase-la" class="tv-side-card almost-side compact">
+      <span class="tv-side-kicker">QUASE LÁ</span>
+      <div id="lista-quase-la"><p>Aguardando...</p></div>
+    </section>
+  </section>
+</main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/aviso-demonstracao.js"></script>
+<script src="dashboard.js?v=multiplos-especiais1"></script>
+</body>
+</html>

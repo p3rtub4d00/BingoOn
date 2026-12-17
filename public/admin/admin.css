@@ -1,0 +1,752 @@
+/* Importação de fontes (mantida) */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&family=Lato:wght@400;700&display=swap');
+
+/* Variáveis Globais (mantidas) */
+:root {
+    --color-pix-green: #00B6AA;
+    --color-accent-blue: #007bff;
+    --color-bg-light: #f4f7f6;
+    --color-bg-white: #ffffff;
+    --color-text-heading: #2c3e50;
+    --color-text-body: #555555;
+    --color-sidebar-bg: #2c3e50; /* Cor escura para sidebar */
+    --color-sidebar-text: #ecf0f1;
+    --color-sidebar-active: #00B6AA;
+    --shadow-soft: 0 4px 12px rgba(0, 0, 0, 0.05);
+    --shadow-medium: 0 6px 20px rgba(0, 0, 0, 0.08);
+}
+
+/* --- Estilos Gerais Admin --- */
+html {
+    box-sizing: border-box;
+}
+*, *:before, *:after {
+    box-sizing: inherit;
+}
+
+body.admin-body { /* Página de Login */
+    background-color: var(--color-bg-light);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: 'Lato', sans-serif;
+    margin: 0;
+}
+
+body.admin-panel-body { /* Corpo das páginas do painel */
+    margin: 0;
+    font-family: 'Lato', sans-serif;
+    background-color: var(--color-bg-light);
+    color: var(--color-text-body);
+    display: flex; /* Para layout de sidebar */
+    min-height: 100vh;
+}
+
+/* --- Layout Principal do Painel --- */
+.admin-sidebar {
+    width: 250px;
+    background-color: var(--color-sidebar-bg);
+    color: var(--color-sidebar-text);
+    padding: 25px 15px;
+    flex-shrink: 0; /* Impede que a sidebar encolha */
+    display: flex;
+    flex-direction: column;
+}
+
+.admin-sidebar .logo {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 900;
+    font-size: 1.8em;
+    text-align: center;
+    margin-bottom: 30px;
+    color: #fff;
+}
+
+.admin-sidebar .admin-nav ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.admin-sidebar .admin-nav li a {
+    display: block;
+    color: var(--color-sidebar-text);
+    text-decoration: none;
+    padding: 12px 18px;
+    margin-bottom: 5px;
+    border-radius: 6px;
+    font-weight: 700;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.admin-sidebar .admin-nav li a:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.admin-sidebar .admin-nav li a.ativo {
+    background-color: var(--color-sidebar-active);
+    color: #fff;
+    font-weight: bold;
+}
+
+.admin-sidebar .logout-link {
+    margin-top: auto; /* Empurra o link 'Sair' para baixo */
+    padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.admin-sidebar .logout-link a {
+    display: block;
+    color: #e74c3c; /* Cor vermelha para sair */
+    text-decoration: none;
+    padding: 12px 18px;
+    border-radius: 6px;
+    font-weight: 700;
+    text-align: center;
+}
+.admin-sidebar .logout-link a:hover {
+    background-color: rgba(231, 76, 60, 0.2);
+}
+
+
+/* Área de Conteúdo Principal */
+.admin-content {
+    flex-grow: 1; /* Ocupa o espaço restante */
+    padding: 30px;
+    overflow-y: auto; /* Permite scroll se o conteúdo for maior */
+}
+
+.content-header {
+    margin-bottom: 30px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #ddd;
+}
+
+.content-header h1 {
+    font-size: 2em;
+    color: var(--color-text-heading);
+    margin: 0;
+}
+
+/* Ajustes nos Cards dentro do Content */
+.card.admin-section {
+    background-color: var(--color-bg-white);
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: var(--shadow-soft);
+    border: 1px solid #e9e9e9;
+    margin-bottom: 30px; /* Espaçamento entre seções */
+}
+.admin-section h2 {
+    margin-top: 0;
+    margin-bottom: 20px;
+    font-size: 1.6em;
+    color: var(--color-text-heading);
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--color-pix-green);
+    display: inline-block; /* Para a borda não ocupar a linha toda */
+}
+.admin-section p {
+    margin-bottom: 20px;
+    line-height: 1.6;
+}
+
+/* --- Estilos de Formulário (Login e Painel) --- */
+.login-container { width: 90%; max-width: 450px; padding: 40px; text-align: center; background-color: #fff; border-radius: 12px; box-shadow: var(--shadow-medium); border: 1px solid #e9e9e9; }
+.login-container h1 { font-size: 2.5em; margin-bottom: 10px; }
+.login-container p { margin-bottom: 30px; color: var(--color-text-body); }
+#login-form { display: flex; flex-direction: column; gap: 20px; }
+.form-grupo { text-align: left; margin-bottom: 15px; }
+.form-grupo label { display: block; margin-bottom: 5px; font-weight: 700; color: var(--color-text-heading); }
+.form-grupo input[type="text"],
+.form-grupo input[type="password"],
+.form-grupo input[type="tel"],
+.form-grupo input[type="number"],
+.form-grupo select {
+    width: 100%;
+    padding: 12px;
+    font-family: 'Lato', sans-serif;
+    font-size: 1em;
+    border: 2px solid #ddd;
+    border-radius: 6px;
+    box-sizing: border-box;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.form-grupo input:focus, .form-grupo select:focus {
+    outline: none;
+    border-color: var(--color-pix-green);
+    box-shadow: 0 0 0 2px rgba(0, 182, 170, 0.2);
+}
+#login-form button { margin-top: 15px; padding: 15px; font-size: 1.2em; }
+.error-message { color: #dc3545; font-weight: bold; margin-top: 15px; }
+.status-message { font-weight: bold; margin-top: 15px; padding: 10px; border-radius: 5px; font-size: 0.9em;}
+.status-success { color: #155724; background-color: #d4edda; border: 1px solid #c3e6cb; }
+.status-error { color: #721c24; background-color: #f8d7da; border: 1px solid #f5c6cb; }
+
+/* Estilos específicos dos formulários do painel */
+.form-grupo-admin { /* Usado no Gerador de Cartelas */
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 15px;
+}
+.form-grupo-admin label { margin-bottom: 5px; font-weight: bold; }
+
+.form-grupo-inline { /* Usado nas Configurações */
+    display: grid;
+    grid-template-columns: 200px 1fr; /* Coluna fixa para label, restante para input */
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 15px;
+}
+.form-grupo-inline label { margin-bottom: 0; text-align: right; font-weight: bold; }
+.form-grupo-inline input, .form-grupo-inline select { width: 100%; max-width: 250px; }
+
+/* Botões Genéricos */
+.btn-comprar {
+    background-color: var(--color-accent-blue);
+    color: #ffffff; border: none; padding: 10px 20px; font-size: 1em;
+    font-family: 'Montserrat', sans-serif; font-weight: 700; text-transform: uppercase;
+    cursor: pointer; border-radius: 6px; transition: all 0.3s ease;
+}
+.btn-comprar:hover { background-color: #0056b3; transform: translateY(-1px); }
+.btn-comprar:disabled { background-color: #aaa; cursor: not-allowed; }
+.btn-comprar.btn-destaque { background-color: var(--color-pix-green); }
+.btn-comprar.btn-destaque:hover { background-color: #008a7e; }
+.btn-comprar-azul { background-color: var(--color-accent-blue); }
+.btn-comprar-azul:hover { background-color: #0056b3; }
+
+/* Ajuste nos botões dentro dos forms do painel */
+#form-gerar-cartelas button, #form-config button {
+    padding: 12px 25px;
+    font-size: 1em;
+    width: auto;
+    margin-top: 10px;
+    justify-self: start; /* Alinha o botão à esquerda no grid inline */
+    grid-column: 2 / 3; /* Coloca o botão na coluna do input */
+}
+#form-gerar-cartelas button { grid-column: initial; /* Reset para form não-grid */}
+
+
+/* --- Gerador de Cartelas Específico --- */
+#cartelas-geradas-area hr { margin: 30px 0; border: 0; border-top: 1px solid #eee; }
+.area-titulo-botoes { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
+.area-titulo-botoes h3 { margin: 0; font-size: 1.3em; color: var(--color-text-heading); }
+#btn-imprimir { width: auto; padding: 8px 15px; font-size: 0.9em; }
+#aviso-impressao { color: #888; font-style: italic; margin-top: 0; }
+#cartelas-preview-container { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 15px; justify-content: flex-start; }
+.mini-cartela { border: 1px solid #ccc; padding: 10px; width: 250px; background-color: #fff; font-family: 'Courier New', Courier, monospace; box-shadow: var(--shadow-soft); border-radius: 5px; color: #333; }
+.mini-cartela-header { text-align: center; font-weight: bold; margin-bottom: 8px; font-size: 0.9em; border-bottom: 1px dashed #eee; padding-bottom: 5px; }
+.mini-cartela-header span { margin: 0 5px; display: block; margin-bottom: 3px; }
+.mini-cartela-header .nome-jogador { font-size: 1.1em; color: #000; margin-bottom: 5px;}
+.mini-cartela-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.mini-cartela-num { border: 1px solid #eee; text-align: center; padding: 6px 0; font-weight: bold; font-size: 1.1em; }
+.mini-cartela-num.free { background-color: #eee; font-size: 0.9em; }
+
+/* --- Relatórios e Vencedores Específico (Tabelas) --- */
+.relatorio-resumo { display: flex; gap: 20px; margin-bottom: 30px; flex-wrap: wrap; }
+.resumo-card { flex: 1; min-width: 200px; background-color: var(--color-bg-light); padding: 20px; border-radius: 8px; border: 1px solid #eee; }
+.resumo-card h3 { margin: 0 0 10px 0; font-size: 1.1em; color: var(--color-text-body); }
+.resumo-card .valor { font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: 2em; }
+.resumo-card .valor.arrecadado { color: var(--color-pix-green); }
+.resumo-card .valor.cartelas { color: var(--color-accent-blue); }
+
+.tabela-relatorio-container { width: 100%; overflow-x: auto; /* Scroll horizontal se necessário */ }
+table.relatorio-vendas { width: 100%; border-collapse: collapse; font-size: 0.9em; margin-top: 20px; }
+table.relatorio-vendas th,
+table.relatorio-vendas td { padding: 10px 12px; border: 1px solid #ddd; text-align: left; white-space: nowrap; }
+table.relatorio-vendas th { background-color: #f8f9fa; font-weight: 700; color: var(--color-text-heading); }
+table.relatorio-vendas tbody tr:nth-child(even) { background-color: #fdfdfd; }
+table.relatorio-vendas tbody tr:hover { background-color: #f1f1f1; }
+
+/* Estilos de tipo de venda */
+table.relatorio-vendas td .tipo-manual { font-weight: bold; color: #6c757d; }
+table.relatorio-vendas td .tipo-online { font-weight: bold; color: var(--color-accent-blue); }
+
+/* Estilos de status de pagamento (tabela vencedores) */
+.status-pagamento { font-weight: bold; padding: 3px 8px; border-radius: 4px; color: #fff; font-size: 0.85em; text-transform: uppercase;}
+.status-pendente { background-color: #ffc107; color: #333; }
+.status-pago { background-color: #28a745; }
+.btn-pagar { background-color: #28a745; color: #fff; border: none; padding: 5px 10px; font-size: 0.85em; border-radius: 4px; cursor: pointer; font-weight: bold; }
+.btn-pagar:hover { background-color: #218838; }
+.btn-pago { background-color: #6c757d; color: #fff; border: none; padding: 5px 10px; font-size: 0.85em; border-radius: 4px; cursor: not-allowed; font-weight: bold; }
+
+/* Definição de Larguras (Ajuste conforme necessário) */
+.col-data { width: 140px; }
+.col-sorteio { width: 80px; text-align: center; }
+.col-nome { min-width: 150px; }
+.col-telefone { width: 120px; }
+.col-qtd { width: 50px; text-align: center; }
+.col-valor { width: 100px; text-align: right; }
+.col-tipo { width: 80px; text-align: center; }
+.col-premio { width: 120px; }
+.col-status { width: 100px; text-align: center; }
+.col-acao { width: 120px; text-align: center; }
+
+
+/* --- Responsividade --- */
+@media (max-width: 1024px) {
+    .admin-sidebar {
+        width: 210px;
+        padding: 20px 12px;
+    }
+
+    .admin-content {
+        padding: 22px;
+    }
+
+    .content-header h1 {
+        font-size: 1.7em;
+    }
+
+    .form-grupo-inline {
+        grid-template-columns: 160px 1fr;
+    }
+
+    .form-grupo-inline input,
+    .form-grupo-inline select {
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 900px) {
+    body.admin-panel-body {
+        display: block;
+    }
+
+    .admin-sidebar {
+        width: 100%;
+        padding: 14px 16px;
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        box-shadow: var(--shadow-medium);
+    }
+
+    .admin-sidebar .logo {
+        margin-bottom: 12px;
+        font-size: 1.45em;
+        text-align: left;
+    }
+
+    .admin-sidebar .admin-nav ul {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding-bottom: 6px;
+    }
+
+    .admin-sidebar .admin-nav li {
+        flex: 0 0 auto;
+    }
+
+    .admin-sidebar .admin-nav li a,
+    .admin-sidebar .logout-link a {
+        margin-bottom: 0;
+        white-space: nowrap;
+        padding: 10px 12px;
+        font-size: 0.92em;
+    }
+
+    .admin-sidebar .logout-link {
+        margin-top: 12px;
+        padding-top: 12px;
+    }
+
+    .admin-content {
+        padding: 18px;
+    }
+
+    .card.admin-section {
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+
+    .status-grid {
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 12px;
+    }
+}
+
+@media (max-width: 768px) {
+    .content-header {
+        margin-bottom: 20px;
+    }
+
+    .content-header h1 {
+        font-size: 1.35em;
+        line-height: 1.3;
+    }
+
+    .admin-section h2 {
+        font-size: 1.25em;
+    }
+
+    .form-grupo-inline {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .form-grupo-inline label {
+        text-align: left;
+    }
+
+    #form-config button {
+        grid-column: initial;
+        width: 100%;
+    }
+
+    #form-gerar-cartelas button,
+    #btn-imprimir {
+        width: 100%;
+    }
+
+    .area-titulo-botoes {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .status-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .status-value {
+        font-size: 1.2em;
+    }
+
+    .mini-cartela {
+        width: 100%;
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .admin-sidebar {
+        padding: 12px;
+    }
+
+    .admin-content {
+        padding: 14px;
+    }
+
+    .card.admin-section {
+        padding: 16px;
+    }
+
+    .btn-comprar {
+        width: 100%;
+    }
+
+    .resumo-card .valor {
+        font-size: 1.6em;
+    }
+}
+
+/* --- Estilos de Impressão (MODIFICADO PARA IMPRESSORA TÉRMICA) --- */
+@media print {
+    body.admin-panel-body {
+        display: block; /* Remove flex layout */
+        background-color: #fff;
+    }
+    .admin-sidebar, .content-header, .admin-section h2, .admin-section p, form, hr, #aviso-impressao, #btn-imprimir, .area-titulo-botoes h3 {
+        display: none; /* Esconde tudo exceto as cartelas */
+    }
+    .admin-content {
+        padding: 0;
+        overflow: visible;
+    }
+     .card.admin-section {
+        box-shadow: none;
+        border: none;
+        padding: 0;
+        margin: 0;
+    }
+    
+    /* --- INÍCIO DA MODIFICAÇÃO PARA IMPRESSÃO TÉRMICA --- */
+    #cartelas-preview-container {
+        display: block; /* MUDADO: Remove flex/wrap */
+        margin: 0;
+    }
+    .mini-cartela {
+        box-shadow: none;
+        border: 1px solid #000; 
+        width: 100%; /* MUDADO: Ocupa 100% da largura do papel */
+        padding: 8px;
+        page-break-inside: avoid; /* Tenta não quebrar cartela entre páginas */
+        font-size: 9pt; 
+        color: #000 !important;
+        margin-bottom: 15px; /* NOVO: Adiciona espaço entre cartelas */
+    }
+    /* --- FIM DA MODIFICAÇÃO --- */
+
+    .mini-cartela-header { font-size: 0.8em; margin-bottom: 5px;}
+    .mini-cartela-header .nome-jogador { font-size: 1em; }
+    .mini-cartela-grid { gap: 3px; }
+    .mini-cartela-num { padding: 4px 0; font-size: 1em; border: 1px solid #ccc;}
+    .mini-cartela-num.free { font-size: 0.8em; background-color: #eee !important; }
+
+    @page {
+        size: auto; /* Deixa a impressora térmica decidir o tamanho */
+        margin: 5mm; /* Margem pequena para papel térmico */
+    }
+
+    /* ========================================================== */
+    /* == MODIFICAÇÃO: Estilo do Rodapé na Impressão == */
+    /* ========================================================== */
+    .mini-cartela-footer {
+        margin-top: 5mm; /* Espaço maior na impressão */
+        padding-top: 3mm;
+        border-top: 1px dashed #000; /* Linha preta para impressão */
+        font-size: 8pt; /* Tamanho bom para impressora térmica */
+        font-weight: bold;
+        color: #000 !important;
+        line-height: 1.3;
+        text-align: center;
+    }
+    
+    .mini-cartela-footer p {
+        padding: 0;
+        margin: 0;
+    }
+    /* ========================================================== */
+}
+/* --- FIM DAS MUDANÇAS DE IMPRESSÃO --- */
+
+
+/* --- Estilos para a Seção de Status --- */
+.admin-status-section h2 {
+    border-bottom-color: var(--color-accent-blue); /* Cor diferente para destacar */
+}
+
+.status-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); /* Layout responsivo */
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.status-item {
+    background-color: var(--color-bg-light);
+    padding: 15px;
+    border-radius: 6px;
+    border: 1px solid #eee;
+}
+
+.status-label {
+    display: block;
+    font-size: 0.9em;
+    color: var(--color-text-body);
+    margin-bottom: 5px;
+    font-weight: bold;
+}
+
+.status-value {
+    display: block;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 1.4em;
+    color: var(--color-text-heading);
+}
+
+.status-value.status-destaque {
+    color: var(--color-pix-green); /* Destaque para receita */
+    font-weight: 900;
+}
+
+/* --- BOTÃO DE PERIGO --- */
+.btn-perigo {
+    background-color: #dc3545; /* Vermelho perigo */
+    border-color: #dc3545;
+}
+.btn-perigo:hover {
+    background-color: #c82333; /* Vermelho mais escuro */
+    border-color: #bd2130;
+}
+
+/* ========================================================== */
+/* == MODIFICAÇÃO: Estilo do Rodapé da Cartela Manual (Preview) == */
+/* ========================================================== */
+.mini-cartela-footer {
+    margin-top: 8px;
+    padding-top: 5px;
+    border-top: 1px dashed #ccc;
+    text-align: center;
+    font-size: 0.8em; /* Pequeno no preview */
+    line-height: 1.4;
+    color: #333;
+}
+
+.mini-cartela-footer p {
+    margin: 0;
+    padding: 0 4px; /* Pequeno padding interno */
+}
+/* ========================================================== */
+
+
+/* =========================================================
+   PIX DO BINGO — ADMIN / CAMBISTA REDESIGN 2026
+   ========================================================= */
+:root{
+  --adm-bg:#f3f6f8;
+  --adm-surface:#fff;
+  --adm-navy:#061626;
+  --adm-navy2:#0a2237;
+  --adm-green:#25d77f;
+  --adm-green2:#13b568;
+  --adm-text:#11263a;
+  --adm-muted:#6f8293;
+  --adm-border:#e1e8ed;
+  --adm-danger:#e64355;
+  --adm-shadow:0 10px 30px rgba(15,23,42,.05);
+}
+body.admin-panel-body{font-family:'Inter',sans-serif;background:var(--adm-bg);color:var(--adm-text)}
+.admin-sidebar{width:245px;background:linear-gradient(180deg,#061626,#0a1f31);padding:22px 14px;border-right:1px solid rgba(255,255,255,.04)}
+.pix-admin-logo{display:flex!important;align-items:center;gap:11px;text-align:left!important;margin:0 7px 24px!important}
+.pix-admin-mark{width:38px;height:38px;display:grid;grid-template-columns:1fr 1fr;gap:3px;transform:rotate(45deg);flex:0 0 38px}
+.pix-admin-mark i{background:linear-gradient(145deg,#45ed9c,#13b96b);border-radius:5px}
+.pix-admin-logo>span:last-child{display:grid;line-height:.82}.pix-admin-logo b{font-size:.68rem;letter-spacing:.04em}.pix-admin-logo em{font-style:normal;color:var(--adm-green)}.pix-admin-logo strong{font-size:.95rem;letter-spacing:.04em}.pix-admin-logo small{margin-top:5px;color:#60798d;font-size:.47rem;letter-spacing:.11em}
+.admin-sidebar .admin-nav li a{padding:11px 12px;border-radius:9px;color:#90a4b6;font-size:.77rem;font-weight:700;margin-bottom:4px}
+.admin-sidebar .admin-nav li a:hover{background:#0f2d45;color:#fff}.admin-sidebar .admin-nav li a.ativo{background:rgba(37,215,127,.12);box-shadow:inset 0 0 0 1px rgba(37,215,127,.15);color:#e8fff3}
+.admin-sidebar .logout-link{border-top:1px solid rgba(255,255,255,.07)}.admin-sidebar .logout-link a{color:#ff8a96;font-size:.75rem}
+.admin-content{padding:24px 28px;max-width:1500px}
+.content-header{padding:0 0 15px;margin-bottom:18px;border-bottom:1px solid #dde5eb}.content-header h1{font-family:'Inter',sans-serif;font-size:1.45rem;letter-spacing:-.025em;color:#0f2234}
+.card.admin-section{padding:22px;border:1px solid var(--adm-border);border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.035);margin-bottom:16px;background:#fff}
+.admin-section h2{font-family:'Inter',sans-serif;font-size:1rem;color:#102638;border:0;padding:0;margin:0 0 9px;display:block}.admin-section h2:before{content:"";display:inline-block;width:4px;height:14px;background:var(--adm-green);border-radius:99px;margin-right:8px;vertical-align:-2px}
+.admin-section p{color:#718396;font-size:.77rem;line-height:1.55;margin-bottom:15px}
+.status-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:13px}
+.status-item{background:#f8fafb;border:1px solid #e4eaee;border-radius:11px;padding:13px}
+.status-label{font-size:.65rem;color:#8193a2;margin-bottom:4px}.status-value{font-family:'Inter',sans-serif;font-size:1rem;color:#13293b}.status-value.status-destaque{color:#0ba45b}
+.form-grupo-inline{grid-template-columns:220px minmax(0,300px);gap:12px;margin-bottom:10px}.form-grupo-inline label,.form-grupo-admin label{font-size:.72rem;color:#43586a}
+.form-grupo input[type="text"],.form-grupo input[type="password"],.form-grupo input[type="tel"],.form-grupo input[type="number"],.form-grupo select,
+.form-grupo-admin input,.form-grupo-inline input,.form-grupo-inline select,#anuncios-json{
+  border:1px solid #d8e1e8!important;border-radius:9px!important;background:#fbfcfd!important;padding:10px 11px!important;font-family:'Inter',sans-serif!important;font-size:.78rem!important;color:#173044!important;box-shadow:none!important
+}
+.form-grupo input:focus,.form-grupo-admin input:focus,.form-grupo-inline input:focus,.form-grupo select:focus,#anuncios-json:focus{outline:none;border-color:#5fd89d!important;box-shadow:0 0 0 3px rgba(37,215,127,.09)!important}
+.btn-comprar{border-radius:9px;padding:10px 15px;font-family:'Inter',sans-serif;font-size:.72rem;font-weight:800;text-transform:none;letter-spacing:0;background:#0b2a40}
+.btn-comprar:hover{background:#113b58;transform:none}.btn-comprar.btn-destaque{background:var(--adm-green);color:#062619}.btn-comprar.btn-destaque:hover{background:#1ecb75}.btn-comprar-azul{background:#0e3853}.btn-comprar-azul:hover{background:#164965}.btn-perigo{background:#f04759!important}
+.relatorio-resumo{gap:10px;margin-bottom:16px}.resumo-card{background:#f8fafb;border:1px solid #e2e9ee;border-radius:11px;padding:15px}.resumo-card h3{font-size:.72rem;color:#708395}.resumo-card .valor{font-family:'Inter',sans-serif;font-size:1.55rem;color:#12283b}
+.tabela-relatorio-container{border:1px solid #e4eaf0;border-radius:11px;overflow:auto}table.relatorio-vendas{margin-top:0;font-size:.72rem}table.relatorio-vendas th{background:#f7f9fb;color:#496073;border:0;border-bottom:1px solid #e4eaf0;padding:10px}table.relatorio-vendas td{border:0;border-bottom:1px solid #edf1f4;padding:10px}table.relatorio-vendas tbody tr:hover{background:#f8fbfa}
+.area-titulo-botoes h3{font-family:'Inter',sans-serif;font-size:.82rem}.mini-cartela{border-radius:9px;border:1px solid #dce4ea;box-shadow:none}
+.login-container{max-width:420px;border-radius:18px;border:1px solid #18384e;background:#0a2033;color:#fff;box-shadow:0 25px 70px rgba(0,0,0,.28)}.login-container h1{color:#fff}.login-container p{color:#8fa5b8}.login-container .form-grupo label{color:#bbcad5}.login-container input{background:#071927!important;color:#fff!important;border-color:#24455f!important}
+body.admin-body{font-family:'Inter',sans-serif;background:radial-gradient(circle at 50% 0%,rgba(37,215,127,.12),transparent 30%),#061626}
+@media(max-width:1000px){.status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.form-grupo-inline{grid-template-columns:180px 1fr}}
+@media(max-width:900px){
+  .admin-sidebar{background:#061626}.pix-admin-logo{display:none!important}.admin-sidebar .admin-nav ul{gap:5px}.admin-sidebar .admin-nav li a{padding:9px 10px;font-size:.7rem}.admin-content{padding:14px}
+}
+@media(max-width:640px){
+  .card.admin-section{padding:15px}.status-grid{grid-template-columns:1fr}.form-grupo-inline{grid-template-columns:1fr}.form-grupo-inline label{text-align:left}.content-header h1{font-size:1.15rem}.admin-section h2{font-size:.9rem}
+}
+
+
+/* ============================================================
+   FIDELIDADE AO DASHBOARD ADMINISTRATIVO DO FLYER
+   ============================================================ */
+body.admin-panel-body{
+  background:#f5f7f9;
+}
+.admin-sidebar{
+  width:230px;
+  background:linear-gradient(180deg,#061522,#071b2c);
+}
+.admin-content{
+  max-width:none;
+  padding:18px 22px 34px;
+}
+.content-header{
+  min-height:62px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 4px 12px;
+}
+.content-header h1{
+  font-size:1.18rem;
+  margin:0;
+}
+.content-header:after{
+  content:"Visão geral da operação";
+  color:#8294a3;
+  font-size:.68rem;
+  font-weight:700;
+}
+.admin-status-section{
+  padding:0!important;
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.admin-status-section>h2{
+  display:none;
+}
+.admin-status-section .status-grid{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px;
+  margin:0 0 14px;
+}
+.admin-status-section .status-item{
+  position:relative;
+  min-height:92px;
+  padding:15px 14px;
+  border:1px solid #dfe6eb;
+  border-radius:11px;
+  background:#fff;
+  box-shadow:0 1px 2px rgba(15,23,42,.03);
+}
+.admin-status-section .status-item:before{
+  content:"";
+  position:absolute;
+  left:0;top:14px;bottom:14px;
+  width:3px;
+  border-radius:0 3px 3px 0;
+  background:#25d77f;
+}
+.admin-status-section .status-label{
+  display:block;
+  margin-bottom:7px;
+  color:#7a8d9d;
+  font-size:.58rem;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+}
+.admin-status-section .status-value{
+  display:block;
+  color:#102638;
+  font-size:1.05rem;
+  line-height:1.25;
+}
+.admin-status-section .status-value.status-destaque{
+  color:#10a961;
+  font-size:1.25rem;
+}
+.admin-status-section .status-item:nth-child(n+5){
+  min-height:75px;
+}
+.admin-section:not(.admin-status-section){
+  border-radius:11px;
+  box-shadow:0 1px 2px rgba(15,23,42,.03);
+}
+.admin-section:not(.admin-status-section)>h2{
+  font-size:.88rem;
+}
+@media(max-width:1100px){
+  .admin-status-section .status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+  .admin-status-section .status-grid{grid-template-columns:1fr 1fr}
+  .content-header{align-items:flex-start;flex-direction:column;gap:3px}
+}
+@media(max-width:480px){
+  .admin-status-section .status-grid{grid-template-columns:1fr}
+}
+
+/* ===== Gestão profissional de publicidade ===== */
+.ads-admin{max-width:none}.ads-header{align-items:center!important}.ads-header>div>p{margin:4px 0 0;color:#7b8f9f;font-size:.7rem}.ads-eyebrow{color:#0ea960;font-size:.55rem;font-weight:900;letter-spacing:.1em}.ads-public-link{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border-radius:9px;background:#0c2c43;color:#fff;text-decoration:none;font-size:.67rem;font-weight:800}
+.ads-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:15px}.ads-kpis article{padding:14px;border:1px solid #e0e7ed;border-radius:11px;background:#fff}.ads-kpis span{display:block;color:#7c8f9e;font-size:.6rem;font-weight:800;text-transform:uppercase}.ads-kpis strong{display:block;margin-top:4px;font-size:1.45rem}
+.ads-section-head{display:flex;align-items:center;justify-content:space-between;gap:15px}.ads-section-head p{margin:3px 0 0}
+.plans-admin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:13px}.admin-plan-card{padding:14px;border:1px solid #dfe7ec;border-radius:11px;background:#f9fbfc}.admin-plan-card.disabled{opacity:.5}.admin-plan-card span{font-size:.55rem;color:#0da45d;font-weight:900}.admin-plan-card h3{margin:4px 0;font-size:.9rem}.admin-plan-card>strong{display:block;font-size:1.25rem}.admin-plan-card small{display:block;color:#7a8d9d;font-size:.58rem;margin:4px 0 9px}.admin-plan-card button{border:1px solid #d5e0e7;background:#fff;border-radius:7px;padding:6px 10px;font-size:.62rem;font-weight:800}
+.plan-form{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px;padding:14px;border:1px solid #cde8da;border-radius:11px;background:#f6fcf8}.plan-form label,.manual-form label{display:grid;gap:5px;color:#566b7b;font-size:.62rem;font-weight:800}.plan-form input,.manual-form input{height:40px;border:1px solid #d6e1e8;border-radius:8px;padding:0 9px}.switch-label{display:flex!important;align-items:center;gap:7px}.switch-label input{width:17px;height:17px}.plan-actions{grid-column:1/-1;display:flex;gap:7px}
+.manual-form{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.manual-file{grid-column:1/3}.manual-file input{padding:7px;height:auto}.manual-file small{color:#8799a7}.manual-form>button{align-self:end;height:40px}
+.ads-filter-row{display:flex;gap:6px;flex-wrap:wrap;margin:13px 0}.ads-filter{border:1px solid #d9e3e9;background:#fff;border-radius:999px;padding:6px 10px;font-size:.6rem;font-weight:800}.ads-filter.active{background:#0c2c43;color:#fff;border-color:#0c2c43}
+.ads-list{display:grid;gap:9px}.ad-admin-card{display:grid;grid-template-columns:190px 1fr;gap:13px;padding:12px;border:1px solid #e0e7ec;border-radius:12px;background:#fbfcfd}.ad-thumb{height:108px;display:grid;place-items:center;border-radius:9px;overflow:hidden;background:#0a1f30;color:#7090a5}.ad-thumb img{width:100%;height:100%;object-fit:contain}.ad-info{min-width:0}.ad-title-row{display:flex;justify-content:space-between;gap:10px}.ad-title-row h3{margin:5px 0;font-size:.9rem}.ad-title-row>strong{font-size:.7rem;color:#5f7383}.status-badge{display:inline-block;padding:4px 7px;border-radius:999px;font-size:.5rem;font-weight:900;background:#edf2f5}.st-active{background:#dcf8e9;color:#07894c}.st-pending_approval{background:#fff4cf;color:#8b6800}.st-paused{background:#eaf1ff;color:#365c9b}.st-expired,.st-rejected{background:#ffe8ea;color:#a52a38}.ad-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;color:#6f8291;font-size:.6rem}.ad-actions{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}.ad-actions button{border:1px solid #d4e0e6;background:#fff;border-radius:7px;padding:6px 9px;font-size:.58rem;font-weight:800}.ad-actions .ok{background:#24d47e;color:#062719;border-color:#24d47e}.ad-actions .danger{background:#fff0f1;color:#b92d3c;border-color:#f0c4c9}.hidden{display:none!important}.empty-ads{color:#7d909f}
+@media(max-width:900px){.ads-kpis{grid-template-columns:1fr 1fr}.plans-admin-grid{grid-template-columns:1fr}.plan-form,.manual-form{grid-template-columns:1fr 1fr}.ad-admin-card{grid-template-columns:130px 1fr}.ad-meta{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.ads-kpis{grid-template-columns:1fr 1fr}.ads-header{align-items:flex-start!important}.ads-public-link{margin-top:8px}.plan-form,.manual-form{grid-template-columns:1fr}.manual-file{grid-column:1}.ad-admin-card{grid-template-columns:1fr}.ad-thumb{height:150px}.ad-meta{grid-template-columns:1fr}}
