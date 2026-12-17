@@ -34,7 +34,7 @@ function fixture({savedId=original,metadataId,existing=false,tipo='especial',spe
     const sales=new Map();
     if(existing) sales.set('existing',{_id:'existing',payment_id:'123',sorteio_id_especial:original,valor_total:20});
     const match=(d,q)=>Object.entries(q).every(([k,v])=>String(d[k])===String(v));
-    const ctx={
+    const ctx={isOrder:require('../lib/mercadopago-pix').isOrder,crypto:require('node:crypto'),
         Especial:{findById:id=>({lean:async()=>({_id:id,nome:"Especial",datahora:original,valor:1000,preco:10,vendas_ativas:true,status:specialStatus})})},
         podeVenderEspecial:()=>true,
         comProtecaoRegular: fn=>fn(), mesmaOferta: require('../lib/meta-linha').mesmaOferta,
@@ -83,7 +83,7 @@ test('repetição de venda especial já concluída não precisa adivinhar identi
 });
 test('checkout captura identificador antes da API e ignora campo enviado pelo navegador',async()=>{
     const handlers={},saved=[],bodies=[];
-    const ctx={
+    const ctx={isOrder:require('../lib/mercadopago-pix').isOrder,crypto:require('node:crypto'),
         Especial:{findById:id=>({lean:async()=>({_id:id,nome:"Especial",datahora:original,valor:1000,preco:10,vendas_ativas:true,status:"agendado"})})},
         podeVenderEspecial:()=>true,
         comProtecaoRegular: fn=>fn(), mesmaOferta: require('../lib/meta-linha').mesmaOferta,
@@ -126,3 +126,4 @@ test('Pix confirmado após início do especial é registrado para conferência, 
  const sale=[...h.sales.values()][0];assert.equal(h.status,200);assert.equal(sale.especial_atrasado,true);
  assert.equal(sale.sorteio_id_especial,original);assert.equal(h.removed,1);
 });
+

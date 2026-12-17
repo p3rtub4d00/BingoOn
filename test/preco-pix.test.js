@@ -48,7 +48,7 @@ function webhook(p,paid=payment()) {
     let handler,status,removed=0,cards=0;
     const sales=new Map(),commissions=new Map();
     const match=(d,q)=>Object.entries(q).every(([k,v])=>String(d[k])===String(v));
-    const ctx={
+    const ctx={isOrder:require('../lib/mercadopago-pix').isOrder,crypto:require('node:crypto'),
         Especial:{findById:id=>({lean:async()=>({_id:id,nome:"Especial",datahora:"2099-12-25T20:00",valor:1000,preco:10,vendas_ativas:true,status:"agendado"})})},
         podeVenderEspecial:()=>true,
         mesmaCotacao: require('../lib/meta-linha').mesmaOferta, comProtecaoRegular: fn=>fn(), mesmaOferta: require('../lib/meta-linha').mesmaOferta,
@@ -77,7 +77,7 @@ function webhook(p,paid=payment()) {
     vm.runInNewContext(source.slice(a,b),ctx);
     return {
         sales,commissions,ctx,get removed(){return removed;},get status(){return status;},
-        run:()=>handler({headers:{},body:Buffer.from(JSON.stringify({type:'payment',data:{id:123}}))},
+        run:(type='payment',id=123)=>handler({headers:{},body:Buffer.from(JSON.stringify({type,data:{id}}))},
             {sendStatus:code=>{status=code;}})
     };
 }
@@ -115,7 +115,7 @@ test('checkouts regular e especial guardam preço antes da chamada ao Mercado Pa
     const b=source.indexOf("    socket.on('checarMeuPagamento',",a);
     for(const evento of ['criarPagamento','criarPagamentoEspecial']) {
         const handlers={},saved=[],charged=[];
-        const ctx={
+        const ctx={isOrder:require('../lib/mercadopago-pix').isOrder,crypto:require('node:crypto'),
         Especial:{findById:id=>({lean:async()=>({_id:id,nome:"Especial",datahora:"2099-12-25T20:00",valor:1000,preco:10,vendas_ativas:true,status:"agendado"})})},
         podeVenderEspecial:()=>true,
         mesmaCotacao: require('../lib/meta-linha').mesmaOferta, comProtecaoRegular: fn=>fn(), mesmaOferta: require('../lib/meta-linha').mesmaOferta,
@@ -156,4 +156,16 @@ test('Pix atrasado com prêmios diferentes fica pago e aguardando sem gerar cart
     assert.equal(h.status,200);assert.equal(venda.sorteio_id,-1);
     assert.equal(venda.oferta_aguardada.linha,0);assert.equal(JSON.parse(venda.cartelas_json).length,0);
     assert.equal(venda.valor_total,15);assert.equal(h.removed,1);
+});
+
+
+test('Orders libera uma única venda e comissão e rejeita referência/ambiente divergentes',async()=>{
+ const id='ORD01HRYFWNYRE1MR1E60MW3X0T2P';
+ const p={...pending(),payment_id:id,mp_external_reference:'compra-1',cambista_id:'seller'};
+ const paid=payment(15,{id,external_reference:'compra-1',live_mode:true});
+ const h=webhook(p,paid);await h.run('order',id);assert.equal(h.status,200);assert.equal(h.sales.size,1);assert.equal(h.commissions.size,1);
+ await h.run('order',id);assert.equal(h.sales.size,1);assert.equal(h.commissions.size,1);
+ for(const patch of [{external_reference:'outra'},{live_mode:false}]){
+ const blocked=webhook(p,{...paid,...patch});await blocked.run('order',id);assert.equal(blocked.sales.size,0);assert.equal(blocked.removed,0);assert.equal(blocked.status,500);
+ }
 });

@@ -3,7 +3,7 @@ const path = require('path');
 const http = require('http');
 const { Server } = require("socket.io");
 const session = require('express-session');
-const { MercadoPagoConfig, Payment } = require('mercadopago');
+const { createPixClient, isOrder } = require('./lib/mercadopago-pix');
 const bcrypt = require('bcrypt');
 const crypto = require('crypto'); // Módulo nativo para criptografia
 const { randomInt } = require('crypto'); // Importando randomInt especificamente
@@ -176,6 +176,7 @@ const TransacaoCredito = mongoose.model('TransacaoCredito', TransacaoCreditoSche
 const PagamentoPendenteSchema = new mongoose.Schema({
     payment_id: { type: String, required: true, unique: true },
     mp_conta_id: String,
+    mp_external_reference: String,
     socket_id: String,
     dados_compra_json: String,
     preco_unitario_centavos: Number,
@@ -287,8 +288,7 @@ const PORTA = process.env.PORT || 3000;
 const gestorMP = criarGestorMercadoPago({ ...criarModelosMP(mongoose) });
 async function clienteMP(registro) {
     const contexto = registro ? await gestorMP.paraPagamento(registro) : await gestorMP.paraNovaCobranca();
-    const client = new MercadoPagoConfig({ accessToken: contexto.accessToken, options: { timeout: 5000 } });
-    return { payment: new Payment(client), contaId: contexto.contaId, contexto };
+    return { payment: createPixClient({context: contexto}), contaId: contexto.contaId, contexto };
 }
 const MERCADOPAGO_WEBHOOK_SECRET = [process.env.MERCADOPAGO_WEBHOOK_SECRET, process.env.MERCADOPAGO_OAUTH_WEBHOOK_SECRET].filter(Boolean);
 
@@ -378,7 +378,7 @@ app.post('/webhook-mercadopago', express.raw({ type: 'application/json' }), asyn
 
         if (!validarWebhookMP(req, reqBody, MERCADOPAGO_WEBHOOK_SECRET)) return res.sendStatus(401);
 
-        if (reqBody.type === 'payment') {
+        if (['payment', 'order', 'orders'].includes(reqBody.type)) {
             const paymentId = reqBody.data.id;
             const pendente = await PagamentoPendente.findOne({ payment_id: paymentId });
             const anuncio = pendente ? null : await Advertisement.findOne({ payment_id: String(paymentId) });
@@ -392,6 +392,7 @@ app.post('/webhook-mercadopago', express.raw({ type: 'application/json' }), asyn
                 if (pag.status === 'approved') {
                     
                     if (pendente) {
+                        if (isOrder(paymentId) && (!pendente.mp_external_reference || pag.external_reference !== pendente.mp_external_reference || pag.live_mode !== true)) throw new Error('Referência ou ambiente da order divergente.');
                         const compraConfirmada = conferirValorPagoPix(pendente, pag);
                         const novaVenda = await comProtecaoRegular(() => confirmarVendaPix({
                             paymentId, pendente, Venda, Comissao, PagamentoPendente,
@@ -441,6 +442,7 @@ app.post('/webhook-mercadopago', express.raw({ type: 'application/json' }), asyn
                         console.log(`Venda confirmada #${novaVenda._id} via Webhook.`);
                     } else {
                         if (anuncio && anuncio.payment_status !== 'approved') {
+                            if (String(paymentId).startsWith('ORD') && (pag.live_mode !== true || pag.external_reference !== 'ad:' + anuncio._id || Math.round(Number(pag.transaction_amount) * 100) !== Math.round(Number(anuncio.valor_pago) * 100))) throw new Error('Order divergente do anúncio.');
                             anuncio.payment_status = 'approved';
                             anuncio.status = anuncio.imagens?.length ? 'pending_approval' : 'awaiting_upload';
                             anuncio.valor_pago = Number(pag.transaction_amount || anuncio.valor_pago || 0);
@@ -728,6 +730,7 @@ async function sincronizarPagamentoAnuncio(anuncio) {
         const { payment, contexto } = await clienteMP(anuncio);
         const pag = await payment.get({ id: anuncio.payment_id });
         conferirRecebedor(pag, contexto);
+        if (String(anuncio.payment_id).startsWith('ORD') && pag.status === 'approved' && (pag.live_mode !== true || pag.external_reference !== 'ad:' + anuncio._id || Math.round(Number(pag.transaction_amount) * 100) !== Math.round(Number(anuncio.valor_pago) * 100))) throw new Error('Order divergente do anúncio.');
         anuncio.payment_status = pag.status || anuncio.payment_status;
         if (pag.status === 'approved') {
             anuncio.valor_pago = Number(pag.transaction_amount || anuncio.valor_pago || 0);
@@ -2115,6 +2118,7 @@ io.on('connection', async (socket) => {
             const body = {
                 transaction_amount: total,
                 description: `Compra ${quantidade} cartelas`,
+                external_reference: crypto.randomUUID(),
                 payment_method_id: 'pix',
                 notification_url: `${process.env.BASE_URL}/webhook-mercadopago`,
                 payer: { email: `jogador_${telefone}@bingo.com`, first_name: nome }
@@ -2126,7 +2130,7 @@ io.on('connection', async (socket) => {
             
             await PagamentoPendente.updateOne(
                 { payment_id: pid },
-                { mp_conta_id: contaId, socket_id: socket.id, dados_compra_json: JSON.stringify({ nome, telefone, quantidade, refCode, tipo_compra: dados.tipo_compra, oferta: ofertaCompra }), acesso_hash: acessoHash, cambista_id: cambistaIdParaSalvar, ...precoSalvo },
+                { mp_conta_id: contaId, mp_external_reference: body.external_reference, socket_id: socket.id, dados_compra_json: JSON.stringify({ nome, telefone, quantidade, refCode, tipo_compra: dados.tipo_compra, oferta: ofertaCompra }), acesso_hash: acessoHash, cambista_id: cambistaIdParaSalvar, ...precoSalvo },
                 { upsert: true }
             );
             
@@ -2161,6 +2165,7 @@ io.on('connection', async (socket) => {
             const body = {
                 transaction_amount: total,
                 description: `${especial.nome} - ${quantidade} cartelas`,
+                external_reference: crypto.randomUUID(),
                 metadata: { tipo_compra: 'especial', sorteio_id_especial: especialOriginal },
                 payment_method_id: 'pix',
                 notification_url: `${process.env.BASE_URL}/webhook-mercadopago`,
@@ -2173,7 +2178,7 @@ io.on('connection', async (socket) => {
             
             await PagamentoPendente.updateOne(
                 { payment_id: pid },
-                { mp_conta_id: contaId, socket_id: socket.id, dados_compra_json: JSON.stringify({ nome, telefone, quantidade, refCode, tipo_compra: dados.tipo_compra }), acesso_hash: acessoHash, cambista_id: cambistaIdParaSalvar,
+                { mp_conta_id: contaId, mp_external_reference: body.external_reference, socket_id: socket.id, dados_compra_json: JSON.stringify({ nome, telefone, quantidade, refCode, tipo_compra: dados.tipo_compra }), acesso_hash: acessoHash, cambista_id: cambistaIdParaSalvar,
                     sorteio_id_especial: especialOriginal, ...precoSalvo },
                 { upsert: true }
             );
@@ -2489,6 +2494,7 @@ async function inicializarMetaLinha(salvo) {
     console.error('Falha ao recuperar partida; sorteio não iniciado:', e.message);
     process.exit(1);
 });
+
 
 
 
