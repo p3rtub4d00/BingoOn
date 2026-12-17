@@ -38,3 +38,11 @@ Acesso HTTP às páginas e assets de demonstração exige modo ativo confirmado 
 
 ## Credenciais temporárias solicitadas para testes
 `ALLOW_TEST_CREDENTIALS=true` autoriza explicitamente a senha de teste definida pelo proprietário nas variáveis de bootstrap. Sem essa opção, a validação forte continua obrigatória. Configure `ADMIN_BOOTSTRAP_PASSWORD`, `CAMBISTA_BOOTSTRAP_USER` e `CAMBISTA_BOOTSTRAP_PASSWORD` no Render, nunca no código. O bootstrap grava hashes bcrypt; não deposita créditos e preserva o saldo de um cambista existente. O fingerprint impede reaplicar o bootstrap a cada reinício depois de uma troca manual. Para concluir os testes, configure senhas fortes novas e remova/desative `ALLOW_TEST_CREDENTIALS` no mesmo deploy. Enquanto a demonstração estiver ativa, os formulários reais permanecem acessíveis com `?real=1`.
+
+## Publicidade central da rede
+
+O BingoOn consulta a publicidade do Master usando a mesma conexão de licença. O módulo `lib/publicidade-rede.js` mantém a chave apenas no servidor, valida os endereços das imagens e atualiza as campanhas com cache de 15 segundos. O telão consulta a lista a cada 30 segundos. Os anúncios centrais são combinados aos anúncios locais antigos enquanto estes continuam vigentes; as novas campanhas são cadastradas somente em Publicidade da rede, no Master.
+
+O QR Code usa `/api/ads/portal` para apontar diretamente à página pública do Master. `/anuncie` redireciona para o Master. O fluxo local anterior continua disponível com `anuncie.html?legacy=1` para compras já emitidas. As APIs locais de planos e pagamento ficam preservadas por compatibilidade; não apagar essas rotas antes de conciliar compras e campanhas antigas.
+
+A limpeza está documentada em `LIMPEZA.md`. O Pix do Bingo original continua intocado.

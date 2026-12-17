@@ -608,6 +608,7 @@ async function salvarEstadoJogo({ obrigatorio = false } = {}) {
 }
 
 // A captação de novos anunciantes pertence à plataforma Master.
+app.get(['/master','/master/login.html','/master/painel.html'],(_,res)=>{const portal=publicidadeRede.portal();if(!portal)return res.sendStatus(404);res.redirect(new URL('/',portal).href);});
 app.get('/api/ads/portal',(_,res)=>res.set('Cache-Control','no-store').json({url:publicidadeRede.portal()||'/anuncie.html?legacy=1'}));
 app.get(['/anuncie','/anuncie.html'],(req,res,next)=>{const portal=publicidadeRede.portal();if(portal&&req.query.legacy!=='1')return res.redirect(portal);next();});
 // A licença bloqueia a operação pública, incluindo páginas já abertas e demonstrações.
