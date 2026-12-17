@@ -606,6 +606,16 @@ async function salvarEstadoJogo({ obrigatorio = false } = {}) {
     }
 }
 
+// A licença bloqueia a operação pública, incluindo páginas já abertas e demonstrações.
+app.get('/api/licenca-publica',async(req,res)=>{const estado=await licencaMaster.consultar();res.set('Cache-Control','no-store').json({operationAllowed:estado.operationAllowed,status:estado.status});});
+app.get('/licenca-bloqueada',(_,res)=>res.set('Cache-Control','no-store').sendFile(path.join(__dirname,'public','licenca-bloqueada.html')));
+app.get('/license-guard.js',(_,res)=>res.sendFile(path.join(__dirname,'public','license-guard.js')));
+app.use(async(req,res,next)=>{
+    if(req.method!=='GET'||/^\/(admin|cambista|api|socket.io|webhook|ping)(\/|$)/.test(req.path)||/\.(css|js|png|jpg|jpeg|svg|ico|webmanifest|woff2?)$/.test(req.path))return next();
+    const estado=await licencaMaster.consultar();
+    if(!estado.operationAllowed)return res.redirect('/licenca-bloqueada');
+    next();
+});
 // --- ROTAS DE ARQUIVOS ---
 require('./lib/demo-site').registrarDemo({app,express,licenca:licencaMaster,root:path.join(__dirname,'demo-site')});
 app.get('/admin/anuncios.html', (req,res)=>res.status(403).type('text').send('Publicidade é gerenciada exclusivamente pelo painel Master.'));
@@ -1069,6 +1079,11 @@ function checkAdmin(req, res, next) {
 app.get('/admin/api/licenca', checkAdmin, async (req, res) => {
     const estado = await licencaMaster.consultar();
     res.json({ success:true, ...estado });
+});
+
+app.post('/admin/api/renovar-licenca',checkAdmin,async(req,res)=>{
+    try{if(req.get('origin')!==new URL(process.env.BASE_URL).origin)return res.status(403).json({error:'Origem não autorizada.'});res.json(await licencaMaster.renovar(req.body.email));}
+    catch(e){res.status(503).json({error:e.message});}
 });
 
 app.get('/admin/session', checkAdmin, (req, res) => res.json({ success: true }));
@@ -1634,6 +1649,7 @@ async function getAdminStatusData() {
 let preparandoRodada = false;
 setInterval(async () => {
     if (!jogoInicializado || preparandoRodada) return;
+    if (!(await licencaMaster.consultar()).operationAllowed || preparandoRodada) return;
     preparandoRodada = true;
     try {
     await verificarSorteioEspecial();
@@ -1794,6 +1810,7 @@ async function iniciarNovaRodada(vendasDoSorteio) {
 }
 
 async function sortearNumero() {
+    if (!(await licencaMaster.consultar()).operationAllowed) return;
     if (sorteioEmProcessamento || Date.now() < pausaLinhaAte) return;
     sorteioEmProcessamento = true;
 
@@ -2039,6 +2056,7 @@ async function socketTemSessaoAdmin(socket) {
 
 // IO Connection
 io.on('connection', async (socket) => {
+    if (!(await licencaMaster.consultar()).operationAllowed) { socket.emit('licencaBloqueada'); socket.disconnect(true); return; }
     const idAtual = sorteioEspecialEmAndamento ? SORTEIO_ESPECIAL_DATAHORA : numeroDoSorteio;
     const cont = getContagemJogadores();
     const ultimos = await getUltimosVencedores();
@@ -2438,7 +2456,7 @@ async function inicializarMetaLinha(salvo) {
 // Inicialização
 (async () => {
     await licencaMaster.consultar();
-    const timerLicenca = setInterval(() => licencaMaster.consultar().catch(() => {}), 60000);
+    const timerLicenca = setInterval(() => licencaMaster.consultar().catch(() => {}), 5000);
     timerLicenca.unref();
     await inicializarDados();
     await carregarConfiguracoes();
