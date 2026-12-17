@@ -612,6 +612,10 @@ app.get('/api/oferta-regular', (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json({ rodada: rodadaVenda(), reservada: ofertaRodada(rodadaVenda()).reservada, linha: ofertaRodada(rodadaVenda()).linha, cheia: ofertaRodada(rodadaVenda()).cheia, preco: precoRodada() });
 });
+app.get('/api/modo-instalacao', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ demoMode: licencaMaster.status().demoMode === true });
+});
 app.get('/ping', (req, res) => res.send('pong'));
 
 function lerCartelasDaVenda(venda) {
@@ -722,7 +726,7 @@ app.get('/api/ads/plans', async (req, res) => {
     }
 });
 
-app.post('/api/ads/create-payment', async (req, res) => {
+app.post('/api/ads/create-payment', licencaMaster.protegerHttp, async (req, res) => {
     try {
         const { planId, empresa, responsavel, whatsapp, email } = req.body || {};
         if (!mongoose.isValidObjectId(planId)) return res.status(400).json({ success:false, message:'Plano inválido.' });
