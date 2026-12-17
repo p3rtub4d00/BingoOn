@@ -36,3 +36,5 @@ test('rota recusa notificação sem assinatura antes de consultar Mercado Pago o
         {sendStatus:code=>{status=code;}});
     assert.equal(status,401);assert.equal(calls,0);
 });
+
+test('aplicações legada e OAuth preservam assinaturas próprias sem aceitar segredo desconhecido',()=>{const f=fixture();assert.equal(validarWebhookMP(f.req,f.body,['outra-aplicacao',f.secret]),true);assert.equal(validarWebhookMP(f.req,f.body,[f.secret,'outra-aplicacao']),true);assert.equal(validarWebhookMP(f.req,f.body,['errado','outro']),false);assert.throws(()=>validarWebhookMP(f.req,f.body,[]),{status:503});});

@@ -17,3 +17,9 @@ Ao rotacionar a licença no Master, atualize `BINGO_MASTER_KEY` na instalação 
 
 ## Restauração
 A branch `restauracao/antes-integracao-master` preserva o código anterior. Para retornar ao modo independente, remova as três variáveis da instalação e publique o código restaurado. Nunca aponte o MongoDB para o banco do Pix do Bingo.
+
+## Mercado Pago
+O token legado permanece em `MERCADOPAGO_ACCESS_TOKEN`. OAuth utiliza `MERCADOPAGO_CLIENT_ID`, `MERCADOPAGO_CLIENT_SECRET` e o callback HTTPS próprio do BingoOn. A assinatura legada permanece em `MERCADOPAGO_WEBHOOK_SECRET`; quando o OAuth usa outra aplicação, configure também `MERCADOPAGO_OAUTH_WEBHOOK_SECRET`. Ambas exigem HMAC válido e a confirmação continua consultando o pagamento e conferindo o recebedor original. A autorização de uma conta Mercado Pago exige que seu titular conclua o fluxo no painel; não é simulada pela configuração do servidor.
+
+## Verificação desta entrega
+Passaram os testes direcionados de licença, vendas, Pix e OAuth. A execução ampliada encontrou 14 falhas também reproduzidas no código anterior à integração; elas não foram tratadas como aprovação da suíte completa nem corrigidas fora deste escopo.

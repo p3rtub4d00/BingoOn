@@ -285,7 +285,7 @@ async function clienteMP(registro) {
     const client = new MercadoPagoConfig({ accessToken: contexto.accessToken, options: { timeout: 5000 } });
     return { payment: new Payment(client), contaId: contexto.contaId, contexto };
 }
-const MERCADOPAGO_WEBHOOK_SECRET = process.env.MERCADOPAGO_WEBHOOK_SECRET;
+const MERCADOPAGO_WEBHOOK_SECRET = [process.env.MERCADOPAGO_WEBHOOK_SECRET, process.env.MERCADOPAGO_OAUTH_WEBHOOK_SECRET].filter(Boolean);
 
 function formatarDataBR(date) {
     if (!date) return '--';
