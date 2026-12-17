@@ -23,3 +23,8 @@ O token legado permanece em `MERCADOPAGO_ACCESS_TOKEN`. OAuth utiliza `MERCADOPA
 
 ## Verificação desta entrega
 Passaram os testes direcionados de licença, vendas, Pix e OAuth. A execução ampliada encontrou 14 falhas também reproduzidas no código anterior à integração; elas não foram tratadas como aprovação da suíte completa nem corrigidas fora deste escopo.
+
+## Demonstração e publicidade
+O campo `demoMode` da licença é controlado no Master. Ativo, desabilita novas vendas manuais, Pix de cartelas e Pix de publicidade, com aviso público e no administrador. Não altera bots, cartelas/prêmios anteriores ou confirmação de pagamentos já emitidos. Não cria checkout gratuito. Prazo normal de atualização: até 60 segundos de consulta + 15 segundos do aviso no navegador.
+
+A administração de publicidade passou para o Bingo Master, por instalação. `/admin/ads/*` exige a chave de licença em Authorization Bearer, usada somente na comunicação entre servidores; a sessão do administrador locatário não autoriza essas rotas. Menus de publicidade foram removidos do administrador. O formulário público, os registros, o Pix, o upload e a exibição continuam neste BingoOn, preservando o funcionamento e os dados existentes. Não há transferência silenciosa da conta recebedora de anúncios.

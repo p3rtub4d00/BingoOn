@@ -38,6 +38,7 @@ const { validarWebhookMP } = require('./lib/validar-webhook-mp');
 const { criarModelos: criarModelosMP, criarGestorMercadoPago, conferirRecebedor, registrarRotasMercadoPago } = require('./lib/mercadopago-oauth');
 const { criarGestorEspeciais, instante: instanteEspecial, podeVender: podeVenderEspecial, publicos: especiaisPublicos } = require('./lib/especiais-agendados');
 
+const checkPublicidadeMaster = require('./lib/ads-master-auth').criarAutorizacaoPublicidade();
 const { criarLicencaMaster } = require('./lib/licenca-master');
 const licencaMaster = criarLicencaMaster();
 
@@ -604,6 +605,7 @@ async function salvarEstadoJogo({ obrigatorio = false } = {}) {
 }
 
 // --- ROTAS DE ARQUIVOS ---
+app.get('/admin/anuncios.html', (req,res)=>res.status(403).type('text').send('Publicidade é gerenciada exclusivamente pelo painel Master.'));
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/dashboard', (req, res) => res.sendFile(path.join(__dirname, 'public', 'dashboard.html')));
 app.get('/dashboard-real', (req, res) => res.sendFile(path.join(__dirname, 'public', 'dashboard.html')));
@@ -885,12 +887,12 @@ app.post('/api/ads/:id/impression', async (req, res) => {
 });
 
 // --- ADMIN PUBLICIDADE ---
-app.get('/admin/ads/plans', checkAdmin, async (req, res) => {
+app.get('/admin/ads/plans', checkPublicidadeMaster, async (req, res) => {
     const plans = await AdPlan.find({}).sort({ ordem:1, dias:1 }).lean();
     res.json({success:true, plans});
 });
 
-app.post('/admin/ads/plans', checkAdmin, async (req, res) => {
+app.post('/admin/ads/plans', checkPublicidadeMaster, async (req, res) => {
     try {
         const { id, nome, dias, preco, segundosExibicao, maxImagens, ativo, ordem } = req.body || {};
         const payload = {
@@ -916,17 +918,25 @@ app.post('/admin/ads/plans', checkAdmin, async (req, res) => {
     }
 });
 
-app.get('/admin/ads/list', checkAdmin, async (req, res) => {
+app.get('/admin/ads/list', checkPublicidadeMaster, async (req, res) => {
     try {
         await expirarAnuncios();
-        const ads = await Advertisement.find({}).sort({ timestamp:-1 }).limit(100).lean();
-        res.json({success:true, ads});
+        const page=Math.max(1,Math.min(parseInt(req.query.page,10)||1,10000)),limit=12;
+        const [ads,total]=await Promise.all([Advertisement.find({}).select({'imagens.data':0}).sort({ timestamp:-1 }).skip((page-1)*limit).limit(limit).lean(),Advertisement.countDocuments({})]);
+        res.json({success:true, ads, page, pages:Math.max(1,Math.ceil(total/limit)), total});
     } catch (e) {
         res.status(500).json({success:false, ads:[]});
     }
 });
 
-app.post('/admin/ads/:id/status', checkAdmin, async (req, res) => {
+app.get('/admin/ads/:id/images', checkPublicidadeMaster, async (req,res)=>{
+    if(!mongoose.isValidObjectId(req.params.id))return res.status(400).json({success:false});
+    const ad=await Advertisement.findById(req.params.id).select('imagens').lean();
+    if(!ad)return res.status(404).json({success:false,message:'Anúncio não encontrado.'});
+    res.json({success:true,images:ad.imagens||[]});
+});
+
+app.post('/admin/ads/:id/status', checkPublicidadeMaster, async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({success:false});
         const anuncio = await Advertisement.findById(req.params.id);
@@ -960,7 +970,7 @@ app.post('/admin/ads/:id/status', checkAdmin, async (req, res) => {
     }
 });
 
-app.post('/admin/ads/:id/extend', checkAdmin, async (req, res) => {
+app.post('/admin/ads/:id/extend', checkPublicidadeMaster, async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({success:false});
         const dias = Math.max(1, Number(req.body?.days) || 0);
@@ -977,7 +987,7 @@ app.post('/admin/ads/:id/extend', checkAdmin, async (req, res) => {
     }
 });
 
-app.post('/admin/ads/manual', checkAdmin, async (req, res) => {
+app.post('/admin/ads/manual', checkPublicidadeMaster, async (req, res) => {
     try {
         const { empresa, responsavel, whatsapp, email, dias, segundosExibicao, images } = req.body || {};
         if (!empresa) return res.status(400).json({success:false,message:'Informe a empresa.'});
@@ -1012,7 +1022,7 @@ app.post('/admin/ads/manual', checkAdmin, async (req, res) => {
     }
 });
 
-app.delete('/admin/ads/:id', checkAdmin, async (req, res) => {
+app.delete('/admin/ads/:id', checkPublicidadeMaster, async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({success:false});
         await Advertisement.deleteOne({_id:req.params.id});
