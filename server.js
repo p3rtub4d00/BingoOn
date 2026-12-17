@@ -29,7 +29,7 @@ const { filtroBuscaVendas } = require('./lib/busca-vendas');
 const { consultarCartelasManuais } = require('./lib/consultar-cartelas-manuais');
 const { hashAcesso, podeAcessarVenda, filtroAcesso, telefoneAcesso, filtroTelefone } = require('./lib/acesso-cartelas');
 const { codigoManual, vincularManual } = require('./lib/acesso-manual');
-const { segredoSessao, prepararAdmin } = require('./lib/credenciais-seguras');
+const { segredoSessao, prepararAdmin, prepararCambista } = require('./lib/credenciais-seguras');
 const { criarLimiteAcesso } = require('./lib/limite-acesso');
 const { comProtecaoRegular } = require('./lib/proteger-rodada');
 const { PADRAO, validarProgramacao, escolherConfiguracao, versaoProgramacao } = require('./lib/programacao-premios');
@@ -91,6 +91,7 @@ const CambistaSchema = new mongoose.Schema({
     usuario: { type: String, required: true, unique: true },
     senha: { type: String, required: true },
     saldo_creditos: { type: Number, default: 0 },
+    seguranca_bootstrap_hash: String,
     ativo: { type: Boolean, default: true },
     timestamp: { type: Date, default: Date.now }
 });
@@ -296,7 +297,8 @@ function formatarDataBR(date) {
 // --- INICIALIZAÇÃO DE DADOS PADRÃO ---
 async function inicializarDados() {
     try {
-        await prepararAdmin({ Admin, bcrypt, senhaInicial: process.env.ADMIN_BOOTSTRAP_PASSWORD });
+        await prepararAdmin({ Admin, bcrypt, senhaInicial: process.env.ADMIN_BOOTSTRAP_PASSWORD, permitirSenhaTeste: process.env.ALLOW_TEST_CREDENTIALS === 'true' });
+        await prepararCambista({ Cambista, bcrypt, usuario: process.env.CAMBISTA_BOOTSTRAP_USER, senhaInicial: process.env.CAMBISTA_BOOTSTRAP_PASSWORD, permitirSenhaTeste: process.env.ALLOW_TEST_CREDENTIALS === 'true' });
 
         const configsDefault = [
             { chave: 'premio_linha', valor: '100.00' },
