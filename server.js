@@ -605,6 +605,7 @@ async function salvarEstadoJogo({ obrigatorio = false } = {}) {
 }
 
 // --- ROTAS DE ARQUIVOS ---
+require('./lib/demo-site').registrarDemo({app,express,licenca:licencaMaster,root:path.join(__dirname,'demo-site')});
 app.get('/admin/anuncios.html', (req,res)=>res.status(403).type('text').send('Publicidade é gerenciada exclusivamente pelo painel Master.'));
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/dashboard', (req, res) => res.sendFile(path.join(__dirname, 'public', 'dashboard.html')));
