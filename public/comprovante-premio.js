@@ -31,10 +31,17 @@
         }
         return result.length ? result : [''];
     }
+    function verificacao(p){
+        let url;try{const u=new URL(p.validacao_url);if(u.protocol!=='https:'||u.username||u.password)return null;url=u.href;}catch{return null;}
+        const rows=p.validacao_qr,size=rows?.length;if(!Array.isArray(rows)||size<21||size>177||rows.some(r=>typeof r!=='string'||r.length!==size||!/^[01]+$/.test(r)))return null;
+        return{url,rows,size};
+    }
+    function qrSvg(p,doc){const qr=verificacao(p);if(!qr)return null;const ns='http://www.w3.org/2000/svg',svg=doc.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 '+(qr.size+8)+' '+(qr.size+8));svg.setAttribute('width','150');svg.setAttribute('height','150');svg.setAttribute('role','img');svg.setAttribute('aria-label','QR Code para validar este prêmio');const bg=doc.createElementNS(ns,'rect');bg.setAttribute('width','100%');bg.setAttribute('height','100%');bg.setAttribute('fill','white');const path=doc.createElementNS(ns,'path');let d='';qr.rows.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='1')d+='M'+(x+4)+' '+(y+4)+'h1v1h-1z';}));path.setAttribute('d',d);path.setAttribute('fill','#000');svg.append(bg,path);return svg;}
     function pdf(p) {
         // Helvetica/WinAnsi suporta os acentos portugueses sem bibliotecas externas.
         const literal = s => s.replace(/[^\x20-\xff]/g, '?').replace(/([\\()])/g, '\\$1');
         const pago = p.status_pagamento === 'Pago';
+        const qr=verificacao(p);
         const comandos = [];
         const rect = (x,y,w,h,color) => comandos.push(color+' rg '+x+' '+y+' '+w+' '+h+' re f');
         const label = (str,x,y,size=11,color='0.10 0.18 0.22') => comandos.push('BT /F1 '+size+' Tf '+color+' rg '+x+' '+y+' Td ('+literal(texto(str))+') Tj ET');
@@ -55,6 +62,11 @@
             y-=16;
         });
         if(Number(p.quantidade_vencedores)>1) label('Valor individual: prêmio dividido entre '+Number(p.quantidade_vencedores)+' cartelas.',40,y,10);
+        if(qr){
+            const scale=112/(qr.size+8);rect(430,176,112,112,'1 1 1');
+            qr.rows.forEach((r,ry)=>[...r].forEach((c,rx)=>{if(c==='1')rect((430+(rx+4)*scale).toFixed(3),(176+(qr.size+3-ry)*scale).toFixed(3),scale.toFixed(3),scale.toFixed(3),'0 0 0');}));
+            label('VALIDAÇÃO ONLINE',40,221,10,'0.03 0.42 0.29');label('Escaneie o QR Code para consultar o registro',40,202,10);label('e a situação atual do pagamento.',40,187,10);
+        }
         rect(40,106,515,58,pago ? '0.88 0.97 0.92' : '0.95 0.97 0.96');
         label(pago ? 'PAGO - Este prêmio já foi quitado.' : 'Apresente este comprovante à administração.',54,143,12,pago ? '0.05 0.39 0.24' : '0.10 0.18 0.22');
         label('Confira sempre a situação atual no sistema antes de pagar.',54,122,10);
@@ -64,15 +76,16 @@
         const objects = [
             '<< /Type /Catalog /Pages 2 0 R >>',
             '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R '+(qr?'/Annots [6 0 R] ':'')+'>>',
             '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
             `<< /Length ${content.length} >>\nstream\n${content}\nendstream`
         ];
+        if(qr)objects.push('<< /Type /Annot /Subtype /Link /Rect [430 176 542 288] /Border [0 0 0] /A << /S /URI /URI ('+literal(qr.url)+') >> >>');
         let output = '%PDF-1.4\n'; const offsets = [0];
         objects.forEach((obj, i) => { offsets.push(output.length); output += `${i + 1} 0 obj\n${obj}\nendobj\n`; });
         const xref = output.length;
-        output += `xref\n0 6\n0000000000 65535 f \n` + offsets.slice(1).map(n => `${String(n).padStart(10, '0')} 00000 n \n`).join('');
-        output += `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+        output += `xref\n0 ${objects.length+1}\n0000000000 65535 f \n` + offsets.slice(1).map(n => `${String(n).padStart(10, '0')} 00000 n \n`).join('');
+        output += `trailer\n<< /Size ${objects.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
         return Uint8Array.from(output, c => c.charCodeAt(0));
     }
     function baixar(p) {
@@ -124,6 +137,7 @@
             divisao.textContent = 'Prêmio dividido entre '+Number(p.quantidade_vencedores)+' cartelas. O valor acima corresponde a esta cartela.';
             main.append(divisao);
         }
+        const qr=verificacao(p);if(qr){const section=janela.document.createElement('section');section.style.cssText='display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:24px';const image=qrSvg(p,janela.document);const details=janela.document.createElement('div');const title=janela.document.createElement('strong');title.textContent='Verifique este prêmio no sistema';const note=janela.document.createElement('p');note.textContent='Escaneie o QR Code para consultar o status atual. Compare os dados antes de pagar.';note.style.maxWidth='280px';const link=janela.document.createElement('a');link.href=qr.url;link.textContent='Abrir validação online';details.append(title,note,link);section.append(image,details);main.append(section);}
         const footer = janela.document.createElement('footer');
         footer.textContent = pago ? 'PAGO - Este prêmio já foi quitado. Confira o registro no sistema.' : 'Apresente este documento à administração. Confira o registro no sistema antes de pagar.';
         if(pago) footer.className = 'status pago';

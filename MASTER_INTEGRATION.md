@@ -46,3 +46,11 @@ O BingoOn consulta a publicidade do Master usando a mesma conexão de licença. 
 O QR Code usa `/api/ads/portal` para apontar diretamente à página pública do Master. `/anuncie` redireciona para o Master. O fluxo local anterior continua disponível com `anuncie.html?legacy=1` para compras já emitidas. As APIs locais de planos e pagamento ficam preservadas por compatibilidade; não apagar essas rotas antes de conciliar compras e campanhas antigas.
 
 A limpeza está documentada em `LIMPEZA.md`. O Pix do Bingo original continua intocado.
+
+## Validação dos comprovantes de prêmio
+
+Os comprovantes emitidos em Meus prêmios e na tela do jogo incluem um QR Code vetorial e link clicável, assinados no servidor com HMAC-SHA256, vinculados ao domínio e ao registro original. O módulo `lib/validacao-comprovante.js` exige `BASE_URL` HTTPS e `COMPROVANTE_VALIDACAO_SECRET` com pelo menos 32 caracteres; instalações sem essa chave específica podem usar `SESSION_SECRET` estável como fallback. Guarde a chave de validação com os backups: substituí-la invalida os links já emitidos. Nenhuma chave vai para o navegador.
+
+A página `/validar-premio/:id/:token` consulta `/api/comprovantes/:id/:token` sem cache e permanece disponível durante bloqueio da licença. O link não realiza pagamentos nem identifica quem o apresenta. Compare nome, sorteio, cartela e valor. Visitantes veem nome e telefone parcialmente ocultos; administradores autenticados veem os dados completos. Código adulterado, registro inexistente, prêmio virtual ou indisponibilidade não produzem validação positiva.
+
+A confirmação continua exclusivamente no POST administrativo de pagamento, que altera Pendente para Pago uma única vez e registra data e responsável. Registros pagos antes desta atualização podem não ter data de pagamento; a tela informa essa ausência sem inventar horário. O QR continua o mesmo após o pagamento e consulta o status atual. A lista de vencedores tem o atalho Conferir comprovante. Comprovantes antigos devem ser reemitidos para receber o QR Code; não houve exclusão de prêmios ou alteração de valores.

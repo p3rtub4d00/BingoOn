@@ -77,6 +77,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 </td>
             `;
+            if(vencedor.validacao_url){const link=document.createElement('a');link.href=vencedor.validacao_url;link.textContent='Conferir comprovante';link.target='_blank';link.rel='noopener noreferrer';link.className='btn-validar-comprovante';linha.querySelector('.col-acao').append(link);}
             tabelaCorpo.appendChild(linha);
         });
     }

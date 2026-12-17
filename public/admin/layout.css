@@ -193,3 +193,5 @@ body.admin-panel-body {
  .admin-panel-body #mercadopago .programacao-acoes button,.admin-panel-body #bingo-master-status button{width:100%}
  .admin-panel-body #bingo-master-status form{align-items:stretch}
 }
+
+.btn-validar-comprovante{display:inline-flex;justify-content:center;align-items:center;padding:10px 13px;margin:8px 0 0;border:1px solid #c9e4d9;border-radius:9px;color:#087e60;background:#edf9f3;text-decoration:none;font-size:12px;font-weight:650;min-height:40px}

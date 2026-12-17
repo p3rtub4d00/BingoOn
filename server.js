@@ -136,12 +136,14 @@ const VencedorSchema = new mongoose.Schema({
     quantidade_vencedores: Number,
     numero_decisivo: Number,
     comprovante_emitido_em: Date,
+    data_pagamento: Date, pago_por: String,
     status_pagamento: { type: String, default: 'Pendente' },
     timestamp: { type: Date, default: Date.now }
 });
 VencedorSchema.virtual('id').get(function(){ return this._id.toHexString(); });
 VencedorSchema.set('toJSON', { virtuals: true });
 const Vencedor = mongoose.model('Vencedor', VencedorSchema);
+const validacaoComprovante=require('./lib/validacao-comprovante').criarValidacaoComprovante({Vencedor,origin:process.env.BASE_URL,secret:process.env.COMPROVANTE_VALIDACAO_SECRET||process.env.SESSION_SECRET});
 
 // Comissões
 const ComissaoSchema = new mongoose.Schema({
@@ -606,6 +608,8 @@ async function salvarEstadoJogo({ obrigatorio = false } = {}) {
         if (obrigatorio) throw e;
     }
 }
+
+validacaoComprovante.registrar({app,path,root:path.join(__dirname,'public'),limitar:criarLimiteAcesso({Model:LimiteAcesso,namespace:'validacao-comprovante',obterConta:req=>req.params.id,maxIP:240,maxConta:120})});
 
 // A captação de novos anunciantes pertence à plataforma Master.
 app.get(['/master','/master/login.html','/master/painel.html'],(_,res)=>{const portal=publicidadeRede.portal();if(!portal)return res.sendStatus(404);res.redirect(new URL('/',portal).href);});
@@ -1315,6 +1319,7 @@ app.get('/admin/api/vencedores', checkAdmin, async (req, res) => {
     const vencedores = await Vencedor.find().sort({ timestamp: -1 });
     const formatados = vencedores.map(v => ({
         ...v.toObject(),
+        validacao_url: validacaoComprovante.link(v),
         data_formatada: formatarDataBR(v.timestamp),
         id: v._id 
     }));
@@ -1323,7 +1328,7 @@ app.get('/admin/api/vencedores', checkAdmin, async (req, res) => {
 
 app.post('/admin/api/vencedor/pagar', checkAdmin, async (req, res) => {
     const pago = await Vencedor.findOneAndUpdate(
-        { _id: req.body.id, status_pagamento: 'Pendente' }, { status_pagamento: 'Pago' });
+        { _id: req.body.id, status_pagamento: 'Pendente' }, { $set:{status_pagamento:'Pago',data_pagamento:new Date(),pago_por:req.session.usuario||req.session.adminUsuario||'admin'} });
     if (!pago) return res.status(409).json({ success: false, message: 'Não há pagamento pendente.' });
     res.json({ success: true });
 });
@@ -2248,8 +2253,8 @@ io.on('connection', async (socket) => {
         const telefone = telefoneAcesso(data?.telefone), privado = filtroAcesso(data?.acessoToken);
         const vendas = await Venda.find({ telefone: filtroTelefone(telefone), ...privado }).select('cartelas_json');
         const ids = vendas.flatMap(v => lerCartelasDaVenda(v).map(c => String(c.c_id)));
-        const p = await Vencedor.find({ telefone: filtroTelefone(telefone), cartela_id: { $in: ids } }).sort({ timestamp: -1 });
-        const formatados = p.map(x => ({...x.toObject(), data_formatada: formatarDataBR(x.timestamp)}));
+        const p = await Vencedor.find({ telefone: filtroTelefone(telefone), cartela_id: { $in: ids }, status_pagamento: { $in: ['Pendente','Pago'] } }).sort({ timestamp: -1 });
+        const formatados = p.map(x => ({...x.toObject(), ...validacaoComprovante.dados(x), data_formatada: formatarDataBR(x.timestamp)}));
         if(formatados.length > 0) cb({ success: true, premios: formatados });
         else cb({ success: false });
         } catch (error) { cb({ success: false, message: 'Não foi possível consultar seus prêmios. Recupere o acesso neste aparelho.' }); }

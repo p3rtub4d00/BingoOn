@@ -1,11 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
 
-    if (typeof window.html2canvas === 'undefined' || typeof window.jspdf === 'undefined') {
-        alert("Erro ao carregar recursos do jogo (Cod: PDF_LIB).\n\Por favor, verifique sua conexão com a internet ou desative seu bloqueador de anúncios e recarregue a página.");
-        return; 
-    }
-    const { jsPDF } = window.jspdf;
-
     const socket = window.bingoAcesso.socket(io());
     if (typeof acompanharDemonstracao === 'function') acompanharDemonstracao(socket);
 
@@ -40,6 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let cartelaAtualIndex = 0;
     let totalDeCartelas = 0;
     let jogoEstaAtivo = true; 
+    let premiosDoResultado=[];
     let cartelasSalvas = []; // Agora é preenchido pelo Socket
 
     // *** ATUALIZAÇÃO (CORREÇÃO RECONEXÃO) ***
@@ -239,6 +234,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const premiadas = data.cartelasPremiadas || [{
             cartelaGanhadora: data.cartelaGanhadora, indiceCartela, valor: Number(data.premioValor)
         }];
+        premiosDoResultado=premiadas.map(item=>({cartela:String(item.cartelaGanhadora.c_id),tipo:tipoPremio}));
         cartelaVencedoraDisplay.innerHTML = '';
         for (const item of premiadas) {
             const original = cartelasGeradas[item.indiceCartela];
@@ -264,72 +260,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // --- 6. FUNÇÃO DE GERAR COMPROVANTE (CORRIGIDA) ---
-    btnBaixarComprovante.addEventListener('click', () => {
-        console.log("Gerando comprovante em PDF...");
-        
-        btnBaixarComprovante.disabled = true;
-        btnBaixarComprovante.textContent = "Gerando...";
-
-        html2canvas(areaComprovante, { scale: 2, backgroundColor: '#ffffff' })
-        .then(canvas => {
-            
-            // --- INÍCIO DA CORREÇÃO (Lógica do PDF) ---
-            const imgData = canvas.toDataURL('image/png');
-            const pdf = new jsPDF('p', 'mm', 'a4'); // 'p' (retrato), 'mm', 'a4'
-            
-            const pdfWidth = pdf.internal.pageSize.getWidth();
-            const pdfHeight = pdf.internal.pageSize.getHeight();
-            const imgProps = pdf.getImageProperties(imgData);
-
-            // Define as margens (em mm)
-            const marginX = 10;
-            const marginYTop = 30; // 20 para o título + 10 de margem
-            const marginYBottom = 10;
-            
-            // Calcula a área útil da página
-            const usableWidth = pdfWidth - (marginX * 2);
-            const usableHeight = pdfHeight - marginYTop - marginYBottom;
-
-            // Calcula a proporção da imagem e da página
-            const imgRatio = imgProps.width / imgProps.height;
-            const pageRatio = usableWidth / usableHeight;
-
-            let finalImgWidth, finalImgHeight;
-
-            if (imgRatio > pageRatio) {
-                // Se a imagem for mais "larga" que a página -> limita pela largura
-                finalImgWidth = usableWidth;
-                finalImgHeight = finalImgWidth / imgRatio;
-            } else {
-                // Se a imagem for mais "alta" que a página -> limita pela altura
-                finalImgHeight = usableHeight;
-                finalImgWidth = finalImgHeight * imgRatio;
-            }
-
-            // Centraliza a imagem horizontalmente
-            const xOffset = (pdfWidth - finalImgWidth) / 2;
-
-            // Adiciona o Título (que estava no código original)
-            pdf.setFontSize(20);
-            pdf.text("Comprovante - Bingo do Pix", pdfWidth / 2, 20, { align: 'center' });
-            
-            // Adiciona a imagem corrigida
-            pdf.addImage(imgData, 'PNG', xOffset, marginYTop, finalImgWidth, finalImgHeight);
-            // --- FIM DA CORREÇÃO ---
-            
-            const cartelaId = cartelasSalvas[cartelaAtualIndex].c_id; 
-            const nomeArquivo = `comprovante_bingo_${nomeJogador.replace(/\s/g, '_')}_${cartelaId}.pdf`;
-            pdf.save(nomeArquivo);
-
-            btnBaixarComprovante.disabled = false;
-            btnBaixarComprovante.textContent = "Baixar Comprovante (PDF)";
-        
-        }).catch(err => {
-            console.error("Erro ao gerar PDF:", err);
-            alert("Houve um erro ao gerar seu comprovante.");
-            btnBaixarComprovante.disabled = false;
-            btnBaixarComprovante.textContent = "Baixar Comprovante (PDF)";
-        });
+    btnBaixarComprovante.addEventListener('click',async()=>{
+        btnBaixarComprovante.disabled=true;btnBaixarComprovante.textContent='Consultando registro…';
+        try{
+            const resposta=await new Promise((resolve,reject)=>socket.timeout(10000).emit('checarMeusPremios',{telefone:telefoneJogador,acessoToken:window.bingoAcesso.token()},(erro,data)=>erro?reject(erro):resolve(data)));
+            const premios=resposta?.success?resposta.premios.filter(p=>premiosDoResultado.some(v=>v.cartela===String(p.cartela_id)&&String(p.premio).toLowerCase()===String(v.tipo).toLowerCase())):[];
+            if(!premios.length)throw Error('O prêmio ainda não está disponível. Consulte Meus prêmios na página inicial.');
+            for(const p of premios)window.BingoComprovante.baixar(p);
+        }catch(e){alert(e.message||'Não foi possível gerar o comprovante. Tente novamente.');}
+        finally{btnBaixarComprovante.disabled=false;btnBaixarComprovante.textContent='Baixar comprovante (PDF)';}
     });
 
     // --- 7. OUVINTES DO SERVIDOR (Atualizado) ---

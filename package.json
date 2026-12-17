@@ -17,6 +17,7 @@
     "express-session": "^1.18.2",
     "mercadopago": "^2.9.0",
     "mongoose": "^8.2.0",
+    "qrcode": "^1.5.4",
     "socket.io": "^4.8.1"
   }
 }
