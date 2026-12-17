@@ -41,6 +41,7 @@ const { criarGestorEspeciais, instante: instanteEspecial, podeVender: podeVender
 const checkPublicidadeMaster = require('./lib/ads-master-auth').criarAutorizacaoPublicidade();
 const { criarLicencaMaster } = require('./lib/licenca-master');
 const licencaMaster = criarLicencaMaster();
+const publicidadeRede=require('./lib/publicidade-rede').criarPublicidadeRede();
 
 // --- CONEXÃO COM MONGODB ---
 const MONGO_URI = process.env.MONGO_URI;
@@ -606,6 +607,9 @@ async function salvarEstadoJogo({ obrigatorio = false } = {}) {
     }
 }
 
+// A captação de novos anunciantes pertence à plataforma Master.
+app.get('/api/ads/portal',(_,res)=>res.set('Cache-Control','no-store').json({url:publicidadeRede.portal()||'/anuncie.html?legacy=1'}));
+app.get(['/anuncie','/anuncie.html'],(req,res,next)=>{const portal=publicidadeRede.portal();if(portal&&req.query.legacy!=='1')return res.redirect(portal);next();});
 // A licença bloqueia a operação pública, incluindo páginas já abertas e demonstrações.
 app.get('/api/licenca-publica',async(req,res)=>{const estado=await licencaMaster.consultar();res.set('Cache-Control','no-store').json({operationAllowed:estado.operationAllowed,status:estado.status});});
 app.get('/licenca-bloqueada',(_,res)=>res.set('Cache-Control','no-store').sendFile(path.join(__dirname,'public','licenca-bloqueada.html')));
@@ -873,12 +877,12 @@ app.get('/api/ads/active/list', async (req, res) => {
         res.set('Cache-Control', 'no-store');
         res.json({
             success: true,
-            ads: anuncios.map(a => ({
+            ads: [...await publicidadeRede.feed(),...anuncios.map(a => ({
                 id: String(a._id),
                 empresa: a.empresa,
                 segundosExibicao: a.segundos_exibicao || 10,
                 images: (a.imagens || []).map(img => ({ data: img.data, mime: img.mime, nome: img.nome }))
-            }))
+            }))]
         });
     } catch (e) {
         res.status(500).json({success:false, ads:[]});
@@ -886,6 +890,7 @@ app.get('/api/ads/active/list', async (req, res) => {
 });
 
 app.post('/api/ads/:id/impression', async (req, res) => {
+    if(req.params.id.startsWith('master:')){await publicidadeRede.impression(req.params.id);return res.json({success:true});}
     try {
         if (mongoose.isValidObjectId(req.params.id)) {
             await Advertisement.updateOne(

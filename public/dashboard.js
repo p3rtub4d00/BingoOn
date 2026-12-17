@@ -241,9 +241,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function configurarQrAnuncieAqui() {
+    async function configurarQrAnuncieAqui() {
         if (!advertiseQrImg || !advertiseQrLink) return;
-        const destino = `${window.location.origin}/anuncie`;
+        let destino = `${window.location.origin}/anuncie`;
+        try{const r=await fetch('/api/ads/portal',{cache:'no-store'});if(r.ok){const data=await r.json();const u=new URL(data.url,location.origin);if(u.protocol==='https:')destino=u.href;}}catch{}
         const qrEndpoint = 'https://api.qrserver.com/v1/create-qr-code/';
         advertiseQrImg.src = `${qrEndpoint}?size=320x320&margin=8&data=${encodeURIComponent(destino)}`;
         advertiseQrLink.href = destino;
@@ -767,7 +768,7 @@ document.addEventListener('DOMContentLoaded', () => {
     configurarQrCompra();
     configurarQrAnuncieAqui();
     carregarAnunciosComerciais();
-    timerRefreshAnuncios = setInterval(carregarAnunciosComerciais, 60000);
+    timerRefreshAnuncios = setInterval(carregarAnunciosComerciais, 30000);
 
     socket.on('estadoInicial', (data) => {
         if (!data) return;
