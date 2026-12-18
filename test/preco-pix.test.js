@@ -48,7 +48,7 @@ function webhook(p,paid=payment()) {
     let handler,status,removed=0,cards=0;
     const sales=new Map(),commissions=new Map();
     const match=(d,q)=>Object.entries(q).every(([k,v])=>String(d[k])===String(v));
-    const ctx={isOrder:require('../lib/mercadopago-pix').isOrder,crypto:require('node:crypto'),
+    const ctx={comissaoAtualBp:async()=>2000,isOrder:require('../lib/mercadopago-pix').isOrder,crypto:require('node:crypto'),
         Especial:{findById:id=>({lean:async()=>({_id:id,nome:"Especial",datahora:"2099-12-25T20:00",valor:1000,preco:10,vendas_ativas:true,status:"agendado"})})},
         podeVenderEspecial:()=>true,
         mesmaCotacao: require('../lib/meta-linha').mesmaOferta, comProtecaoRegular: fn=>fn(), mesmaOferta: require('../lib/meta-linha').mesmaOferta,
@@ -115,7 +115,7 @@ test('checkouts regular e especial guardam preço antes da chamada ao Mercado Pa
     const b=source.indexOf("    socket.on('checarMeuPagamento',",a);
     for(const evento of ['criarPagamento','criarPagamentoEspecial']) {
         const handlers={},saved=[],charged=[];
-        const ctx={isOrder:require('../lib/mercadopago-pix').isOrder,crypto:require('node:crypto'),
+        const ctx={comissaoAtualBp:async()=>2000,isOrder:require('../lib/mercadopago-pix').isOrder,crypto:require('node:crypto'),
         Especial:{findById:id=>({lean:async()=>({_id:id,nome:"Especial",datahora:"2099-12-25T20:00",valor:1000,preco:10,vendas_ativas:true,status:"agendado"})})},
         podeVenderEspecial:()=>true,
         mesmaCotacao: require('../lib/meta-linha').mesmaOferta, comProtecaoRegular: fn=>fn(), mesmaOferta: require('../lib/meta-linha').mesmaOferta,
@@ -141,6 +141,7 @@ test('checkouts regular e especial guardam preço antes da chamada ao Mercado Pa
             preco_unitario_centavos:1,valor_total_centavos:1},r=>{result=r;});
         assert.equal(result.success,true);
         assert.equal(saved[0].mp_conta_id,'42');
+        assert.equal(saved[0].comissao_bp,2000);
         const unit=evento==='criarPagamento'?500:1000;
         assert.equal(saved[0].preco_unitario_centavos,unit);
         assert.equal(saved[0].valor_total_centavos,unit*2);

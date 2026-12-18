@@ -1,267 +1,32 @@
-document.addEventListener('DOMContentLoaded', () => {
-
-    // Seletores de formulário
-    const formCriar = document.getElementById('form-criar-cambista');
-    const formCreditos = document.getElementById('form-add-creditos');
-
-    // Seletores de campos
-    const inputUsuario = document.getElementById('cambista-usuario');
-    const inputSenha = document.getElementById('cambista-senha');
-    const selectCambistaRecarga = document.getElementById('select-cambista-recarga');
-    const inputValorRecarga = document.getElementById('valor-recarga');
-    
-    // Seletores de tabela e status
-    const tabelaCorpo = document.getElementById('tabela-cambistas-corpo');
-    const criarStatus = document.getElementById('criar-status');
-    const recargaStatus = document.getElementById('recarga-status');
-    const pedidoRecarga = window.criarPedidoRecarga();
-
-    // Função para formatar BRL
-    function formatarBRL(valor) {
-        const numero = parseFloat(valor);
-        if (isNaN(numero)) return 'R$ 0,00';
-        return numero.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+document.addEventListener('DOMContentLoaded',()=>{
+    const tabela=document.getElementById('tabela-cambistas-corpo');
+    const status=document.getElementById('config-status');
+    const dinheiro=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+    async function api(url,body){
+        const r=await fetch(url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+        if(r.status===403){location.href='/admin/login.html';throw Error('Sessão encerrada.');}
+        const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||'Não foi possível concluir.');return d;
     }
-
-    // Função para exibir mensagens de status
-    function mostrarStatus(elemento, mensagem, sucesso = true) {
-        elemento.textContent = mensagem;
-        elemento.className = sucesso ? 'status-message status-success' : 'status-message status-error';
-        elemento.style.display = 'block';
-        setTimeout(() => { elemento.style.display = 'none'; }, 5000);
+    function cell(row,text){const td=document.createElement('td');td.textContent=text;row.appendChild(td);return td;}
+    async function carregar(){
+        try{
+            const d=await api('/admin/api/cambistas');tabela.replaceChildren();
+            for(const c of d.cambistas){
+                const tr=document.createElement('tr');
+                cell(tr,c.id);cell(tr,c.usuario);cell(tr,dinheiro((c.pendente_repasse_centavos||0)/100));cell(tr,dinheiro(c.saldo_creditos));
+                const td=cell(tr,'');const form=document.createElement('form');const input=document.createElement('input');
+                input.type='number';input.min='0';input.max='1000000';input.step='0.01';input.value=((c.limite_repasse_centavos||0)/100).toFixed(2);input.required=true;input.setAttribute('aria-label','Limite de repasse de '+c.usuario);input.style.width='130px';
+                const btn=document.createElement('button');btn.type='submit';btn.textContent='Salvar limite';btn.className='btn-pagar';form.append(input,btn);td.append(form);
+                form.addEventListener('submit',async e=>{e.preventDefault();btn.disabled=true;try{await api('/admin/api/cambistas/limite',{cambistaId:c.id,limite:input.value});status.textContent='Limite atualizado.';}catch(e){status.textContent=e.message;}finally{btn.disabled=false;}});
+                cell(tr,c.ativo?'Ativo':'Inativo');const acao=cell(tr,'');const toggle=document.createElement('button');toggle.textContent=c.ativo?'Desativar':'Ativar';toggle.className=c.ativo?'btn-perigo':'btn-pagar';acao.append(toggle);
+                toggle.addEventListener('click',async()=>{if(!confirm(toggle.textContent+' '+c.usuario+'?'))return;toggle.disabled=true;try{await api('/admin/api/cambistas/toggle-status',{cambistaId:c.id});await carregar();}catch(e){status.textContent=e.message;toggle.disabled=false;}});
+                tabela.append(tr);
+            }
+            if(!d.cambistas.length){const tr=document.createElement('tr');const td=cell(tr,'Nenhum cambista cadastrado.');td.colSpan=7;tabela.append(tr);}
+        }catch(e){status.textContent=e.message;}
     }
-
-    // Função para carregar a lista de cambistas (na tabela e no select)
-    async function carregarCambistas() {
-        if (!tabelaCorpo || !selectCambistaRecarga) return;
-
-        // *** COLSPAN ATUALIZADO PARA 5 ***
-        tabelaCorpo.innerHTML = `<tr><td colspan="5" style="text-align: center;">Carregando...</td></tr>`;
-        selectCambistaRecarga.innerHTML = '<option value="">Carregando...</option>';
-        selectCambistaRecarga.disabled = true;
-
-        try {
-            const response = await fetch('/admin/api/cambistas');
-            if (!response.ok) {
-                 if(response.status === 403) { window.location.href = '/admin/login.html'; }
-                 throw new Error('Falha ao carregar lista de cambistas.');
-            }
-            const data = await response.json();
-
-            if (data.success) {
-                tabelaCorpo.innerHTML = '';
-                selectCambistaRecarga.innerHTML = '<option value="">Selecione um cambista</option>';
-                
-                if (data.cambistas.length === 0) {
-                    // *** COLSPAN ATUALIZADO PARA 5 ***
-                     tabelaCorpo.innerHTML = `<tr><td colspan="5" style="text-align: center;">Nenhum cambista criado.</td></tr>`;
-                }
-
-                data.cambistas.forEach(c => {
-                    // Adiciona na tabela
-                    const linha = document.createElement('tr');
-                    
-                    // *** INÍCIO DA ATUALIZAÇÃO (Lógica do Botão) ***
-                    const statusTexto = c.ativo ? 'Ativo' : 'Inativo';
-                    const statusClasse = c.ativo ? 'status-pago' : 'status-pendente'; // Reusa classes CSS
-                    const botaoTexto = c.ativo ? 'Desativar' : 'Ativar';
-                    // Reusa classes de botão: 'btn-perigo' (vermelho) e 'btn-pagar' (verde)
-                    const botaoClasse = c.ativo ? 'btn-perigo' : 'btn-pagar'; 
-                    
-                    linha.innerHTML = `
-                        <td>${c.id}</td>
-                        <td>${c.usuario}</td>
-                        <td>${formatarBRL(c.saldo_creditos)}</td>
-                        <td><span class="status-pagamento ${statusClasse}">${statusTexto}</span></td>
-                        <td class="col-acao">
-                            <button class="btn-toggle-status ${botaoClasse}" data-id="${c.id}" style="font-size: 0.85em; padding: 5px 10px; width: 80px;">
-                                ${botaoTexto}
-                            </button>
-                        </td>
-                    `;
-                    // *** FIM DA ATUALIZAÇÃO ***
-
-                    tabelaCorpo.appendChild(linha);
-
-                    // Adiciona no select (apenas se estiver ativo)
-                    if (c.ativo || pedidoRecarga.pendente?.cambistaId === String(c.id)) {
-                        const option = document.createElement('option');
-                        option.value = c.id;
-                        option.textContent = `${c.usuario} (Saldo: ${formatarBRL(c.saldo_creditos)})`;
-                        selectCambistaRecarga.appendChild(option);
-                    }
-                });
-                selectCambistaRecarga.disabled = false;
-                if (pedidoRecarga.pendente) {
-                    selectCambistaRecarga.value = pedidoRecarga.pendente.cambistaId;
-                    inputValorRecarga.value = (pedidoRecarga.pendente.centavos / 100).toFixed(2);
-                }
-            } else {
-                throw new Error(data.message || 'Erro ao processar dados.');
-            }
-        } catch (error) {
-            console.error(error);
-            // *** COLSPAN ATUALIZADO PARA 5 ***
-            tabelaCorpo.innerHTML = `<tr><td colspan="5" style="text-align: center; color: red;">${error.message}</td></tr>`;
-            selectCambistaRecarga.innerHTML = '<option value="">Erro ao carregar</option>';
-        }
-    }
-
-    // Listener do formulário "Criar Cambista"
-    formCriar.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const usuario = inputUsuario.value;
-        const senha = inputSenha.value;
-        const btn = formCriar.querySelector('button');
-        
-        if (!usuario || !senha) {
-            mostrarStatus(criarStatus, 'Usuário e Senha são obrigatórios.', false);
-            return;
-        }
-
-        btn.disabled = true;
-        btn.textContent = 'Criando...';
-        
-        try {
-             const response = await fetch('/admin/api/cambistas/criar', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({ usuario, senha }),
-            });
-            const data = await response.json();
-
-            if (response.ok && data.success) {
-                mostrarStatus(criarStatus, `Cambista "${usuario}" criado com sucesso!`, true);
-                formCriar.reset();
-                carregarCambistas(); // Atualiza a lista
-            } else {
-                throw new Error(data.message || 'Erro desconhecido.');
-            }
-        } catch (error) {
-            mostrarStatus(criarStatus, error.message, false);
-        } finally {
-            btn.disabled = false;
-            btn.textContent = 'Criar Cambista';
-        }
-    });
-
-    // Listener do formulário "Adicionar Créditos"
-    formCreditos.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const cambistaId = selectCambistaRecarga.value;
-        const valor = Number(inputValorRecarga.value);
-        const btn = formCreditos.querySelector('button');
-        if (btn.disabled) return;
-
-        if (!cambistaId || !valor || valor <= 0) {
-            mostrarStatus(recargaStatus, 'Selecione um cambista e insira um valor válido.', false);
-            return;
-        }
-        
-        if (!confirm(`Tem certeza que deseja adicionar ${formatarBRL(valor)} em créditos para este cambista?`)) {
-            return;
-        }
-
-        btn.disabled = true;
-        btn.textContent = 'Adicionando...';
-        
-        try {
-             const pedidoId = pedidoRecarga.obter(cambistaId, valor);
-             const response = await fetch('/admin/api/cambistas/adicionar-creditos', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'Idempotency-Key': pedidoId },
-                body: JSON.stringify({ cambistaId, valor }),
-            });
-            const data = await response.json();
-
-            if (response.ok && data.success) {
-                pedidoRecarga.concluir();
-                mostrarStatus(recargaStatus, data.jaProcessada
-                    ? 'Esta recarga já estava confirmada. Nenhum crédito foi adicionado novamente.'
-                    : `Créditos adicionados com sucesso! Novo saldo: ${formatarBRL(data.novoSaldo)}`, true);
-                formCreditos.reset();
-                carregarCambistas(); // Atualiza a lista
-            } else {
-                if (response.status === 400 || response.status === 404) pedidoRecarga.concluir();
-                throw new Error(data.message || 'Erro desconhecido.');
-            }
-        } catch (error) {
-            mostrarStatus(recargaStatus, error.message, false);
-        } finally {
-            btn.disabled = false;
-            btn.textContent = 'Adicionar Créditos';
-        }
-    });
-
-    // ==========================================================
-    // *** NOVO CÓDIGO (LÓGICA PARA O BOTÃO ATIVAR/DESATIVAR) ***
-    // ==========================================================
-    
-    // Delegação de evento para os botões na tabela
-    tabelaCorpo.addEventListener('click', (e) => {
-        if (e.target.classList.contains('btn-toggle-status')) {
-            const id = e.target.dataset.id;
-            const cambistaUsuario = e.target.closest('tr').cells[1].textContent;
-            const acao = e.target.textContent;
-
-            if (confirm(`Tem certeza que deseja ${acao.toLowerCase()} o cambista "${cambistaUsuario}"?`)) {
-                toggleCambistaStatus(id, e.target);
-            }
-        }
-    });
-
-    async function toggleCambistaStatus(id, botao) {
-        const acaoOriginal = botao.textContent;
-        botao.disabled = true;
-        botao.textContent = '...';
-
-        try {
-            const response = await fetch('/admin/api/cambistas/toggle-status', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({ cambistaId: id }),
-            });
-            const data = await response.json();
-
-            if (response.ok && data.success) {
-                // Atualizar a UI
-                const novoStatus = data.novoStatus; // true ou false
-                const linha = botao.closest('tr');
-                const statusSpan = linha.querySelector('.status-pagamento');
-
-                if (novoStatus === true) {
-                    statusSpan.textContent = 'Ativo';
-                    statusSpan.className = 'status-pagamento status-pago';
-                    botao.textContent = 'Desativar';
-                    botao.className = 'btn-toggle-status btn-perigo';
-                } else {
-                    statusSpan.textContent = 'Inativo';
-                    statusSpan.className = 'status-pagamento status-pendente';
-                    botao.textContent = 'Ativar';
-                    botao.className = 'btn-toggle-status btn-pagar';
-                }
-                
-                // Recarrega a lista para atualizar o dropdown de Recarga (remover/adicionar o nome)
-                // Usamos um pequeno delay para o admin ver a mudança antes da lista recarregar
-                setTimeout(carregarCambistas, 500);
-                
-            } else {
-                throw new Error(data.message || 'Erro ao atualizar status.');
-            }
-        } catch (err) {
-            // Reusa o status box da recarga para exibir o erro
-            mostrarStatus(recargaStatus, err.message, false); 
-            botao.textContent = acaoOriginal;
-        } finally {
-            botao.disabled = false;
-        }
-    }
-    // ==========================================================
-    // *** FIM DO NOVO CÓDIGO ***
-    // ==========================================================
-
-
-    // Carrega tudo ao iniciar
-    carregarCambistas();
+    const form=document.getElementById('form-criar-cambista');
+    form.addEventListener('submit',async e=>{e.preventDefault();const btn=form.querySelector('button');btn.disabled=true;try{await api('/admin/api/cambistas/criar',{usuario:document.getElementById('cambista-usuario').value,senha:document.getElementById('cambista-senha').value});form.reset();document.getElementById('criar-status').textContent='Cambista criado.';document.getElementById('criar-status').style.display='block';await carregar();}catch(e){status.textContent=e.message;}finally{btn.disabled=false;}});
+    document.getElementById('form-comissao').addEventListener('submit',async e=>{e.preventDefault();const btn=e.currentTarget.querySelector('button');btn.disabled=true;try{await api('/admin/api/cambistas/comissao',{percentual:document.getElementById('percentual-comissao').value});status.textContent='Comissão salva. Vendas anteriores não foram alteradas.';}catch(e){status.textContent=e.message;}finally{btn.disabled=false;}});
+    api('/admin/api/cambistas/comissao').then(d=>{document.getElementById('percentual-comissao').value=d.percentual;}).catch(e=>{status.textContent=e.message;});carregar();
 });
-

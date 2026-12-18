@@ -20,7 +20,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         
         paginador.setCarregando(true);
-        tabelaCorpo.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 20px;">Carregando dados...</td></tr>`;
+        tabelaCorpo.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 20px;">Carregando dados...</td></tr>`;
 
         try {
             const response = await fetch('/admin/api/comissoes?pagina=' + paginador.pagina, {
@@ -43,6 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (data.success) {
                 // Preenche o resumo
                 totalPendenteEl.textContent = formatarBRL(data.totalPendente);
+                document.getElementById('total-repasses-pendentes').textContent = formatarBRL(data.totalRepasse);
                 // Preenche a tabela
                 preencherTabela(data.comissoes);
                 paginador.atualizar(data.paginacao);
@@ -53,7 +54,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (error) {
             console.error("Falha ao carregar comissões:", error);
             paginador.falhou();
-            tabelaCorpo.innerHTML = `<tr><td colspan="7" style="text-align: center; color: red; padding: 20px;">Erro ao carregar comissões: ${error.message}</td></tr>`;
+            tabelaCorpo.innerHTML = `<tr><td colspan="9" style="text-align: center; color: red; padding: 20px;">Erro ao carregar comissões: ${error.message}</td></tr>`;
         } finally {
             paginador.setCarregando(false);
         }
@@ -63,7 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function preencherTabela(comissoes) {
         tabelaCorpo.innerHTML = ''; // Limpa "Carregando..."
         if (!comissoes || comissoes.length === 0) {
-            tabelaCorpo.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 20px;">Nenhuma comissão registrada.</td></tr>`;
+            tabelaCorpo.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 20px;">Nenhuma comissão registrada.</td></tr>`;
             return;
         }
         
@@ -76,17 +77,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td class="col-nome">${c.cambista_usuario.replace(/</g, "&lt;")}</td>
                 <td class="col-nome">${c.nome_jogador.replace(/</g, "&lt;")}</td>
                 <td class="col-valor">${formatarBRL(c.valor_venda)}</td>
-                <td class="col-valor">${formatarBRL(c.valor_comissao)}</td>
+                <td class="col-valor">${formatarBRL(c.valor_comissao)} (${c.percentual ?? 30}%)</td><td>${c.origem === 'manual' ? 'Manual' : 'Online'}</td><td>${c.origem === 'manual' ? formatarBRL(c.repasse) : '—'}</td>
                 <td class="col-status">
                     <span class="status-pagamento ${statusClasse}">
-                        ${c.status_pagamento}
+                        ${c.origem === 'manual' ? 'Comissão retida / repasse ' + c.status_repasse : c.status_pagamento}
                     </span>
                 </td>
                 <td class="col-acao">
-                    ${c.status_pagamento === 'pendente' 
-                        ? `<button class="btn-pagar" data-id="${c.id}">Marcar como Pago</button>`
-                        : `<button class="btn-pago" disabled>Pago</button>`
-                    }
+                    ${c.origem === 'manual'
+                        ? (c.status_repasse === 'pendente' ? `<button class="btn-receber btn-comprar btn-comprar-azul" data-id="${c.id}">Confirmar repasse recebido</button>` : 'Repasse recebido')
+                        : (c.status_pagamento === 'pendente' ? `<button class="btn-pagar" data-id="${c.id}">Marcar como Pago</button>` : 'Pago')}
+
                 </td>
             `;
             tabelaCorpo.appendChild(linha);
@@ -100,7 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
         botao.textContent = 'Aguarde...';
 
         try {
-            const response = await fetch('/admin/api/comissao/pagar', {
+            const response = await fetch(botao.classList.contains('btn-receber') ? '/admin/api/cambistas/receber-repasse' : '/admin/api/comissao/pagar', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -136,16 +137,16 @@ document.addEventListener('DOMContentLoaded', () => {
             console.error("Erro ao marcar como pago:", error);
             alert(`Erro ao salvar: ${error.message}`);
             botao.disabled = false;
-            botao.textContent = 'Marcar como Pago';
+            botao.textContent = botao.classList.contains('btn-receber') ? 'Confirmar repasse recebido' : 'Marcar como Pago';
         }
     }
 
     // Delegação de evento na tabela
     tabelaCorpo.addEventListener('click', (event) => {
-        if (event.target.classList.contains('btn-pagar') && !event.target.disabled) {
+        if ((event.target.classList.contains('btn-pagar') || event.target.classList.contains('btn-receber')) && !event.target.disabled) {
             const id = event.target.dataset.id;
             if (id) {
-                if (confirm(`Confirmar pagamento para a comissão ID #${id}?`)) {
+                if (confirm(event.target.classList.contains('btn-receber') ? 'Você já recebeu integralmente este repasse do cambista? Confirme somente após conferir o dinheiro.' : `Confirmar pagamento para a comissão ID #${id}?`)) {
                     marcarComoPago(id, event.target);
                 }
             }

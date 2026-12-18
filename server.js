@@ -22,8 +22,8 @@ const { registrarVendaManual } = require('./lib/venda-manual-idempotente');
 const { validarConfigValores } = require('./lib/validar-config-valores');
 const { validarConfigEspecial } = require('./lib/validar-config-especial');
 const { comProtecaoEspecial, protegerEspecialVendido } = require('./lib/proteger-especial-vendido');
+const prestacaoCambista = require('./lib/prestacao-cambista');
 const { confirmarComissaoPaga } = require('./lib/confirmar-comissao-paga');
-const { realizarRecarga } = require('./lib/realizar-recarga');
 const { lerPagina, paginacaoAdmin } = require('./lib/paginacao-admin');
 const { filtroBuscaVendas } = require('./lib/busca-vendas');
 const { consultarCartelasManuais } = require('./lib/consultar-cartelas-manuais');
@@ -91,7 +91,10 @@ const Admin = mongoose.model('Admin', AdminSchema);
 const CambistaSchema = new mongoose.Schema({
     usuario: { type: String, required: true, unique: true },
     senha: { type: String, required: true },
-    saldo_creditos: { type: Number, default: 0 },
+    saldo_creditos: { type: Number, default: 0 }, // Histórico pré-pago, preservado e não utilizado em novas vendas.
+    pendente_repasse_centavos: { type: Number, default: 0 },
+    limite_repasse_centavos: { type: Number, default: 0 },
+    limite_alterado_em: Date, limite_alterado_por: String,
     seguranca_bootstrap_hash: String,
     ativo: { type: Boolean, default: true },
     timestamp: { type: Date, default: Date.now }
@@ -111,6 +114,7 @@ const VendaSchema = new mongoose.Schema({
     payment_id: String,
     mp_conta_id: String,
     manual_pedido_hash: String,
+    comissao_bp: Number, comissao_centavos: Number, repasse_centavos: Number, modelo_cambista: String,
     oferta_aguardada: mongoose.Schema.Types.Mixed,
     especial_atrasado: Boolean,
     acesso_hash: String,
@@ -151,6 +155,8 @@ const ComissaoSchema = new mongoose.Schema({
     venda_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Venda', required: true },
     valor_venda: Number,
     valor_comissao: Number,
+    comissao_bp: Number, origem: String, repasse_centavos: Number, status_repasse: String,
+    recebido_em: Date, recebido_por: String,
     status_pagamento: { type: String, default: 'pendente' },
     timestamp: { type: Date, default: Date.now }
 });
@@ -179,6 +185,7 @@ const PagamentoPendenteSchema = new mongoose.Schema({
     mp_external_reference: String,
     socket_id: String,
     dados_compra_json: String,
+    comissao_bp: Number,
     preco_unitario_centavos: Number,
     valor_total_centavos: Number,
     quantidade_compra: Number,
@@ -411,7 +418,8 @@ app.post('/webhook-mercadopago', express.raw({ type: 'application/json' }), asyn
                                     acesso_hash: pendente.acesso_hash,
                                     payment_id: paymentId,
                                     mp_conta_id: pendente.mp_conta_id || 'legacy',
-                                    cambista_id: cambistaId
+                                    cambista_id: cambistaId,
+                                    comissao_bp: pendente.comissao_bp ?? 3000
                                 };
 
                                 if (dadosCompra.tipo_compra === 'especial') {
@@ -1342,7 +1350,7 @@ app.post('/admin/api/vencedores/limpar', checkAdmin, async (req, res) => {
 });
 
 app.get('/admin/api/cambistas', checkAdmin, async (req, res) => {
-    const lista = await Cambista.find().sort({ usuario: 1 });
+    const lista = await Cambista.find().select('-senha -seguranca_bootstrap_hash').sort({ usuario: 1 });
     const formatados = lista.map(c => ({...c.toObject(), id: c._id}));
     res.json({ success: true, cambistas: formatados });
 });
@@ -1365,43 +1373,70 @@ app.post('/admin/api/cambistas/toggle-status', checkAdmin, async (req, res) => {
     res.json({ success: true, novoStatus: cambista.ativo });
 });
 
-app.post('/admin/api/cambistas/adicionar-creditos', checkAdmin, async (req, res) => {
+// Páginas antigas não podem continuar creditando contas após a mudança de modelo.
+app.post('/admin/api/cambistas/adicionar-creditos', checkAdmin, (req,res)=>res.status(410).json({success:false,message:'Créditos desativados. Use a prestação de contas.'}));
+function exigirOrigemPrestacao(req) {
+    const origem=process.env.BASE_URL;
+    if(!origem||req.get('Origin')!==new URL(origem).origin||!req.is('application/json'))throw prestacaoCambista.erro('Origem da solicitação não autorizada.',403);
+}
+async function comissaoAtualBp() {
+    const config=await Config.findOne({chave:'cambista_comissao_percentual'});
+    return config ? prestacaoCambista.percentual(config.valor) : 3000;
+}
+app.get('/admin/api/cambistas/comissao',checkAdmin,async(req,res)=>{
+    try {res.json({success:true,percentual:(await comissaoAtualBp())/100});}
+    catch(e){res.status(503).json({success:false,message:'Não foi possível consultar a comissão.'});}
+});
+app.post('/admin/api/cambistas/comissao',checkAdmin,async(req,res)=>{
     try {
-        res.json(await realizarRecarga({ mongoose, Cambista, TransacaoCredito,
-            body: req.body, usuario: req.session.usuario, pedidoId: req.headers['idempotency-key'] }));
-    } catch (error) {
-        const status = [400, 404, 409].includes(error.status) ? error.status : 503;
-        if (status === 503) console.error('Falha ao confirmar recarga:', error.message);
-        res.status(status).json({ success: false, message: status !== 503
-            ? error.message : 'Não foi possível confirmar a recarga. Confira o saldo e o histórico antes de tentar novamente.' });
-    }
+        exigirOrigemPrestacao(req);
+        const bp=prestacaoCambista.percentual(req.body?.percentual);
+        await Config.findOneAndUpdate({chave:'cambista_comissao_percentual'},{$set:{valor:String(bp/100)}},{upsert:true});
+        res.json({success:true,percentual:bp/100});
+    } catch(e){res.status(e.status||503).json({success:false,message:e.status?e.message:'Não foi possível salvar a comissão.'});}
+});
+app.post('/admin/api/cambistas/limite',checkAdmin,async(req,res)=>{
+    try {
+        exigirOrigemPrestacao(req);
+        const {cambistaId,limite}=req.body||{};
+        const centavos=Math.round(Number(limite)*100);
+        if(typeof cambistaId!=='string'||! /^[a-f0-9]{24}$/i.test(cambistaId)||!['string','number'].includes(typeof limite)||String(limite).trim()===''||!Number.isSafeInteger(centavos)||centavos<0||centavos>100000000||Math.abs(Number(limite)*100-centavos)>0.000001)throw prestacaoCambista.erro('Informe um limite válido entre R$ 0 e R$ 1.000.000.');
+        const c=await Cambista.findByIdAndUpdate(cambistaId,{$set:{limite_repasse_centavos:centavos,limite_alterado_em:new Date(),limite_alterado_por:req.session.usuario||'admin'}},{new:true});
+        if(!c)throw prestacaoCambista.erro('Cambista não encontrado.',404);
+        res.json({success:true});
+    }catch(e){res.status(e.status||503).json({success:false,message:e.status?e.message:'Não foi possível salvar o limite.'});}
+});
+app.post('/admin/api/cambistas/receber-repasse',checkAdmin,async(req,res)=>{
+    try {exigirOrigemPrestacao(req);res.json(await prestacaoCambista.receberRepasse({mongoose,Comissao,Cambista,id:req.body?.id,usuario:req.session.usuario||'admin'}));}
+    catch(e){res.status(e.status||503).json({success:false,message:e.status?e.message:'Não foi possível confirmar o recebimento. Atualize o histórico antes de tentar novamente.'});}
 });
 app.get('/admin/api/comissoes', checkAdmin, async (req, res) => {
     try {
     const paginaPedida = lerPagina(req.query);
     const [resumo] = await Comissao.aggregate([
-        { $group: { _id: null, totalRegistros: { $sum: 1 }, totalPendente: {
+        { $group: { _id: null, totalRegistros: { $sum: 1 }, totalRepasse: {$sum:{$cond:[{$eq:['$status_repasse','pendente']},'$repasse_centavos',0]}}, totalPendente: {
             $sum: { $cond: [{ $eq: ['$status_pagamento', 'pendente'] }, '$valor_comissao', 0] }
         } } }
     ]);
     const paginacao = paginacaoAdmin(paginaPedida, resumo?.totalRegistros || 0);
     const comissoes = await Comissao.find()
         .populate('cambista_id', 'usuario')
-        .populate('venda_id', 'nome_jogador')
+        .populate('venda_id', 'nome_jogador sorteio_id quantidade_cartelas')
         .sort({ timestamp: -1, _id: -1 })
         .skip((paginacao.pagina - 1) * paginacao.porPagina).limit(paginacao.porPagina);
         
     const formatadas = comissoes.map(c => ({
-        id: c._id,
+        id: c._id, venda_id:c.venda_id?._id, sorteio_id:c.venda_id?.sorteio_id, quantidade_cartelas:c.venda_id?.quantidade_cartelas,
         valor_venda: c.valor_venda,
         valor_comissao: c.valor_comissao,
+        origem:c.origem||'online', percentual:(c.comissao_bp??3000)/100, repasse:(c.repasse_centavos||0)/100, status_repasse:c.status_repasse, recebido_em:c.recebido_em, recebido_por:c.recebido_por,
         status_pagamento: c.status_pagamento,
         data_formatada: formatarDataBR(c.timestamp),
         nome_jogador: c.venda_id ? c.venda_id.nome_jogador : 'Desconhecido',
         cambista_usuario: c.cambista_id ? c.cambista_id.usuario : 'Removido'
     }));
     
-    res.json({ success: true, comissoes: formatadas, totalPendente: resumo?.totalPendente || 0, paginacao });
+    res.json({ success: true, comissoes: formatadas, totalPendente: resumo?.totalPendente || 0, totalRepasse:(resumo?.totalRepasse||0)/100, paginacao });
     } catch (error) {
         res.status(error.status === 400 ? 400 : 503).json({ success: false,
             message: error.status === 400 ? error.message : 'Não foi possível carregar as comissões. Tente novamente.' });
@@ -1420,9 +1455,13 @@ app.post('/admin/api/comissao/pagar', checkAdmin, async (req, res) => {
 });
 
 // --- ROTAS CAMBISTA (CORRIGIDO PARA LER O BODY) ---
-function checkCambista(req, res, next) {
-    if (req.session.isCambista) next();
-    else res.status(403).json({ success: false });
+async function checkCambista(req,res,next) {
+    try {
+        if(!req.session.isCambista)return res.status(403).json({success:false});
+        const c=await Cambista.findOne({_id:req.session.cambistaId,ativo:true});
+        if(!c){req.session.isCambista=false;return res.status(403).json({success:false});}
+        req.cambista=c;next();
+    }catch(e){res.status(503).json({success:false,message:'Não foi possível validar o acesso.'});}
 }
 
 app.get('/cambista/login', (req, res) => res.sendFile(path.join(__dirname, 'public', 'cambista', 'login.html')));
@@ -1458,14 +1497,16 @@ app.get('/cambista/painel.html', checkCambista, (req, res) => res.sendFile(path.
 app.get('/cambista/meu-status', checkCambista, async (req, res) => {
     const c = await Cambista.findById(req.session.cambistaId);
     const o = ofertaRodada(rodadaVenda());
-    res.json({ success: true, usuario: c.usuario, saldo: c.saldo_creditos, precoCartela: precoRodada(), oferta: { reservada: o.reservada, linha: o.linha, cheia: o.cheia, preco: precoRodada() } });
+    res.json({ success: true, usuario: c.usuario, repassePendente:(c.pendente_repasse_centavos||0)/100, limiteRepasse:(c.limite_repasse_centavos||0)/100, saldoLegado:c.saldo_creditos, percentualComissao:(await comissaoAtualBp())/100, precoCartela: precoRodada(), oferta: { reservada: o.reservada, linha: o.linha, cheia: o.cheia, preco: precoRodada() } });
 });
 
 app.post('/cambista/gerar-cartelas', checkCambista, licencaMaster.protegerHttp, async (req, res) => {
     try {
+        exigirOrigemPrestacao(req);
         const { quantidade, nome, telefone } = req.body || {};
-        const resultado = await comProtecaoRegular(() => realizarVendaCambista({
-            mongoose, Cambista, Venda, TransacaoCredito,
+        const resultado = await comProtecaoRegular(async () => realizarVendaCambista({
+            mongoose, Cambista, Venda, Comissao,
+            pedidoId:req.get('Idempotency-Key'),comissaoBp:await comissaoAtualBp(),
             quantidade, nome, telefone, precoCartela: precoRodada(),
             cambistaId: req.session.cambistaId,
             usuario: req.session.cambistaUsuario,
@@ -1480,12 +1521,12 @@ app.post('/cambista/gerar-cartelas', checkCambista, licencaMaster.protegerHttp, 
         // Não adiciona o socket do cambista como jogador: a rodada carrega a venda do banco.
         res.json({ success: true, ...resultado });
     } catch (e) {
-        const status = [400, 403, 503].includes(e.status) ? e.status : 500;
+        const status = [400, 403, 409, 503].includes(e.status) ? e.status : 500;
         if (status === 500) console.error('Erro na venda do cambista:', e.message);
         res.status(status).json({
             success: false,
             message: status === 500
-                ? 'Não foi possível concluir a venda. Atualize o saldo e o histórico antes de tentar novamente.'
+                ? 'Não foi possível concluir a venda. Atualize o histórico antes de tentar novamente.'
                 : e.message
         });
     }
@@ -1493,13 +1534,14 @@ app.post('/cambista/gerar-cartelas', checkCambista, licencaMaster.protegerHttp, 
 
 app.get('/cambista/minhas-comissoes', checkCambista, async (req, res) => {
     const comissoes = await Comissao.find({ cambista_id: req.session.cambistaId })
-        .populate('venda_id', 'nome_jogador')
+        .populate('venda_id', 'nome_jogador sorteio_id quantidade_cartelas')
         .sort({ timestamp: -1 });
         
     const formatadas = comissoes.map(c => ({
         ...c.toObject(),
         data_formatada: formatarDataBR(c.timestamp),
-        nome_jogador: c.venda_id ? c.venda_id.nome_jogador : '?'
+        nome_jogador: c.venda_id ? c.venda_id.nome_jogador : '?',
+        origem:c.origem||'online', percentual:(c.comissao_bp??3000)/100,repasse:(c.repasse_centavos||0)/100,status_repasse:c.status_repasse,recebido_em:c.recebido_em
     }));
     
     const pendentes = await Comissao.aggregate([
@@ -1507,7 +1549,10 @@ app.get('/cambista/minhas-comissoes', checkCambista, async (req, res) => {
         { $group: { _id: null, total: { $sum: '$valor_comissao' } } }
     ]);
     
-    res.json({ success: true, comissoes: formatadas, totalPendente: pendentes[0] ? pendentes[0].total : 0 });
+    res.json({success:true,comissoes:formatadas,totalPendente:pendentes[0]?.total||0,
+        totalVendido:comissoes.reduce((n,c)=>n+(c.valor_venda||0),0),
+        totalComissao:comissoes.reduce((n,c)=>n+(c.valor_comissao||0),0),
+        repassePendente:(req.cambista.pendente_repasse_centavos||0)/100});
 });
 
 
@@ -2114,6 +2159,7 @@ io.on('connection', async (socket) => {
             const precoSalvo = congelarPrecoPix(quantidade, ofertaCompra.preco ?? PRECO_CARTELA);
             const total = precoSalvo.valor_total_centavos / 100;
             
+            const comissaoBp = await comissaoAtualBp();
             const { payment, contaId } = await clienteMP();
             const body = {
                 transaction_amount: total,
@@ -2130,7 +2176,7 @@ io.on('connection', async (socket) => {
             
             await PagamentoPendente.updateOne(
                 { payment_id: pid },
-                { mp_conta_id: contaId, mp_external_reference: body.external_reference, socket_id: socket.id, dados_compra_json: JSON.stringify({ nome, telefone, quantidade, refCode, tipo_compra: dados.tipo_compra, oferta: ofertaCompra }), acesso_hash: acessoHash, cambista_id: cambistaIdParaSalvar, ...precoSalvo },
+                { mp_conta_id: contaId, mp_external_reference: body.external_reference, socket_id: socket.id, dados_compra_json: JSON.stringify({ nome, telefone, quantidade, refCode, tipo_compra: dados.tipo_compra, oferta: ofertaCompra }), acesso_hash: acessoHash, cambista_id: cambistaIdParaSalvar, comissao_bp: comissaoBp, ...precoSalvo },
                 { upsert: true }
             );
             
@@ -2161,6 +2207,7 @@ io.on('connection', async (socket) => {
             const precoSalvo = congelarPrecoPix(quantidade, especial.preco);
             const total = precoSalvo.valor_total_centavos / 100;
             
+            const comissaoBp = await comissaoAtualBp();
             const { payment, contaId } = await clienteMP();
             const body = {
                 transaction_amount: total,
@@ -2178,7 +2225,7 @@ io.on('connection', async (socket) => {
             
             await PagamentoPendente.updateOne(
                 { payment_id: pid },
-                { mp_conta_id: contaId, mp_external_reference: body.external_reference, socket_id: socket.id, dados_compra_json: JSON.stringify({ nome, telefone, quantidade, refCode, tipo_compra: dados.tipo_compra }), acesso_hash: acessoHash, cambista_id: cambistaIdParaSalvar,
+                { mp_conta_id: contaId, mp_external_reference: body.external_reference, socket_id: socket.id, dados_compra_json: JSON.stringify({ nome, telefone, quantidade, refCode, tipo_compra: dados.tipo_compra }), acesso_hash: acessoHash, cambista_id: cambistaIdParaSalvar, comissao_bp: comissaoBp,
                     sorteio_id_especial: especialOriginal, ...precoSalvo },
                 { upsert: true }
             );

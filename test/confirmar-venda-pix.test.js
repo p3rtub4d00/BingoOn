@@ -78,3 +78,13 @@ test('falha ao persistir venda mantém pendência', async () => {
     await assert.rejects(confirmarVendaPix(f.params), /database failed/);
     assert.equal(f.pending,true); assert.equal(f.commissions.size,0);
 });
+
+
+test('comissão online respeita a porcentagem congelada e preserva pagamento legado', async () => {
+    for(const bp of [0,1250,2000,10000]){
+        const f=fixture();f.params.criarDadosVenda=()=>({valor_total:10.01,cambista_id:'seller',comissao_bp:bp});
+        await confirmarVendaPix(f.params);const c=[...f.commissions.values()][0];
+        assert.equal(c.valor_comissao,Math.round(1001*bp/10000)/100);assert.equal(c.comissao_bp,bp);assert.equal(c.origem,'online');assert.equal(c.status_pagamento,'pendente');
+        await confirmarVendaPix(f.params);assert.equal(f.commissions.size,1);
+    }
+});

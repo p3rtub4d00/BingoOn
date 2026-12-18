@@ -121,7 +121,7 @@ test('painel de comissões conserva a página após confirmar pagamento e atuali
     const make = () => ({ textContent: '', innerHTML: '', disabled: false, children: [],
         classList: { add() {}, remove() {} }, appendChild(el) { this.children.push(el); },
         addEventListener(event, handler) { this[event] = handler; } });
-    for (const id of ['tabela-comissoes-corpo', 'total-comissoes-pendentes', 'comissoes-anterior', 'comissoes-proxima', 'comissoes-pagina']) elements[id] = make();
+    for (const id of ['tabela-comissoes-corpo', 'total-comissoes-pendentes', 'total-repasses-pendentes', 'comissoes-anterior', 'comissoes-proxima', 'comissoes-pagina']) elements[id] = make();
     let pago = false;
     const scope = { window: {}, document: { getElementById: id => elements[id], createElement: make,
         addEventListener(event, handler) { handler(); } }, console: { log() {}, error() {} }, confirm: () => true, alert() {},
@@ -147,3 +147,4 @@ test('painel de comissões conserva a página após confirmar pagamento e atuali
     assert.match(elements['comissoes-pagina'].textContent, /Página 2 de 3/);
     assert.equal(elements['total-comissoes-pendentes'].textContent, (30).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
 });
+

@@ -82,7 +82,7 @@ test('painel ignora clique repetido durante envio e informa comissão já paga',
     const end = source.indexOf('    // Delegação de evento', start);
     let resolve, requests = 0, reloads = 0; const alerts = [];
     const waiting = new Promise(done => { resolve = done; });
-    const classList = { add() {}, remove() {} };
+    const classList = { add() {}, remove() {}, contains() { return false; } };
     const status = { classList };
     const button = { disabled: false, classList, closest: () => ({ querySelector: () => status }) };
     const scope = { alert: message => alerts.push(message), console: { error() {} },
@@ -95,3 +95,4 @@ test('painel ignora clique repetido durante envio e informa comissão já paga',
     assert.equal(reloads, 1); assert.equal(button.disabled, true); assert.equal(button.textContent, 'Pago');
     assert.deepEqual(alerts, ['Já estava paga.']);
 });
+

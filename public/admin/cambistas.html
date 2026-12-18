@@ -14,7 +14,7 @@
     <a href="#admin-main" class="admin-skip-link">Ir para o conteúdo</a><header class="admin-topbar"><div class="admin-topbar-brand"><strong>PIX DO BINGO</strong><small>Cambistas</small></div><button type="button" class="admin-menu-toggle" id="admin-menu-toggle" aria-controls="admin-sidebar" aria-expanded="false" aria-label="Abrir menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button></header><button type="button" class="admin-backdrop" id="admin-backdrop" aria-label="Fechar menu" tabindex="-1" hidden></button><aside class="admin-sidebar" id="admin-sidebar" aria-label="Navegação administrativa"><div class="admin-brand"><span class="admin-brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span><strong>PIX DO BINGO</strong><small>PAINEL ADMINISTRATIVO</small></span></div><button type="button" class="admin-menu-close" id="admin-menu-close" aria-label="Fechar menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><p class="admin-nav-caption">Gerenciar</p><nav class="admin-nav" aria-label="Menu principal"><ul><li><a href="/admin/painel.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Visão geral</span></a></li><li><a href="/admin/vencedores.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v6a4 4 0 0 1-8 0V3Z"/><path d="M8 5H4v3a4 4 0 0 0 4 4m8-7h4v3a4 4 0 0 1-4 4M12 13v6m-4 2h8"/></svg><span>Vencedores</span></a></li><li><a href="/admin/relatorios.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l3 3v15H4V3h3Z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Vendas</span></a></li><li><a href="/admin/cambistas.html" class="ativo" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m1-16a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 5v1"/></svg><span>Cambistas</span></a></li><li><a href="/admin/comissoes.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18m-7 4h7v4h-7Z"/></svg><span>Comissões</span></a></li></ul></nav><p class="admin-sidebar-note">Sua operação, organizada.<br>Do sorteio ao fechamento.</p><div class="logout-link"><a href="/admin/logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6m4-12 4 4-4 4m-6-4h10"/></svg><span>Sair do painel</span></a></div></aside>
 
     <main class="admin-content" id="admin-main" tabindex="-1">
-         <header class="content-header"><div><p class="admin-page-eyebrow">Administrativo</p><h1>Cambistas</h1><p class="admin-page-description">Gerencie os revendedores, os créditos e os acessos.</p></div></header>
+         <header class="content-header"><div><p class="admin-page-eyebrow">Administrativo</p><h1>Cambistas</h1><p class="admin-page-description">Gerencie comissões, limites de repasse e acessos dos cambistas.</p></div></header>
 
         <section class="card admin-section">
             <h2>Criar Novo Cambista</h2>
@@ -36,43 +36,29 @@
         </section>
 
         <section class="card admin-section">
-            <h2>Adicionar Créditos</h2>
-            <p>Adicione créditos (R$) ao saldo de um cambista.</p>
-            <form id="form-add-creditos">
-                 <div class="form-grupo-inline">
-                    <label for="select-cambista-recarga">Selecionar Cambista:</label>
-                    <select id="select-cambista-recarga" required>
-                        <option value="">Carregando...</option>
-                    </select>
-                </div>
-                 <div class="form-grupo-inline">
-                    <label for="valor-recarga">Valor a Adicionar (R$):</label>
-                    <input type="number" id="valor-recarga" step="0.01" min="1" placeholder="Ex: 100.00" required>
-                </div>
-                <div class="form-grupo-inline">
-                    <label></label> <button type="submit" class="btn-comprar btn-destaque">Adicionar Créditos</button>
-                </div>
-            </form>
-            <p id="recarga-status" class="status-message" style="display: none;"></p>
+            <h2>Comissão padrão</h2>
+            <p>Vale para novas vendas manuais e novos Pix de cartelas por link ou QR Code. Vendas e Pix anteriores mantêm sua porcentagem original.</p>
+            <form id="form-comissao"><div class="form-grupo-inline"><label for="percentual-comissao">Comissão (%):</label><input id="percentual-comissao" type="number" min="0" max="100" step="0.01" required><button class="btn-comprar btn-comprar-azul" type="submit">Salvar comissão</button></div></form>
+            <p id="config-status" role="status"></p>
         </section>
 
         <section class="card admin-section">
-            <h2>Saldos dos Cambistas</h2>
-            <p>Lista de todos os cambistas e seus saldos atuais.</p>
+            <h2>Prestação de contas</h2>
+            <p>Na venda manual, o cambista retém a comissão e repassa o restante. Confirme cada recebimento na página Comissões. Limite zero significa sem limite. Créditos antigos permanecem apenas para conferência e acerto separado; não viram dívida nem geram comissão retroativa.</p>
             <p class="admin-table-hint">Deslize a tabela para ver todas as informações.</p><div class="tabela-relatorio-container" tabindex="0" role="region" aria-label="Tabela de cambistas">
                 <table class="relatorio-vendas">
                     <thead>
                         <tr>
                             <th>ID</th>
                             <th>Usuário</th>
-                            <th>Saldo (Créditos)</th>
+                            <th>A repassar</th><th>Crédito legado</th><th>Limite de repasse</th>
                             <th>Status</th>
                             <th class="col-acao">Ação</th>
                         </tr>
                     </thead>
                     <tbody id="tabela-cambistas-corpo">
                         <tr>
-                            <td colspan="5" style="text-align: center; padding: 20px;">Carregando...</td>
+                            <td colspan="7" style="text-align: center; padding: 20px;">Carregando...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -80,8 +66,8 @@
         </section>
     </main>
 
-    <script src="/admin/recarga-pedido.js"></script>
-    <script src="cambistas.js"></script>
+    
+    <script src="cambistas.js?v=prestacao1"></script>
 </body>
 </html>
 

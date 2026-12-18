@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Comissões Online - Admin</title>
+    <title>Comissões e Repasses - Admin</title>
     <link rel="stylesheet" href="/admin/admin.css?v=20261215">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/admin/layout.css?v=20261215">
@@ -20,7 +20,7 @@
             <h2>Resumo das Comissões</h2>
             <div class="relatorio-resumo">
                 <div class="resumo-card">
-                    <h3>Total Pendente de Pagamento</h3>
+                    <h3>Comissões online a pagar</h3>
                     <span class="valor arrecadado" id="total-comissoes-pendentes">R$ 0,00</span>
                 </div>
             </div>
@@ -28,24 +28,24 @@
 
         <section class="card admin-section">
             <h2>Histórico de Comissões</h2>
-            <p>Lista de todas as comissões geradas por vendas online de afiliados.</p>
+            <p>Histórico das comissões e dos repasses das vendas manuais e online.</p>
             
             <p class="admin-table-hint">Deslize a tabela para ver todas as informações.</p><div class="tabela-relatorio-container" tabindex="0" role="region" aria-label="Tabela de comissões">
-                <table class="relatorio-vendas relatorio-vencedores"> 
+                <p>Repasses manuais pendentes: <strong id="total-repasses-pendentes">R$ --,--</strong></p><p>Na venda manual, a comissão já fica com o cambista. Confirme o repasse somente após receber o valor. A baixa é integral por venda. As comissões pendentes de pagamento abaixo são das vendas online.</p><table class="relatorio-vendas relatorio-vencedores"> 
                     <thead>
                         <tr>
                             <th class="col-data">Data/Hora</th>
                             <th>Cambista</th>
                             <th>Cliente (Venda)</th>
                             <th class="col-valor">Valor Venda</th>
-                            <th class="col-valor">Comissão (30%)</th>
-                            <th class="col-status">Status</th>
+                            <th class="col-valor">Comissão / %</th>
+                            <th>Origem</th><th>A repassar</th><th class="col-status">Status</th>
                             <th class="col-acao">Ação</th>
                         </tr>
                     </thead>
                     <tbody id="tabela-comissoes-corpo">
                         <tr>
-                            <td colspan="7" style="text-align: center; padding: 20px;">Carregando dados...</td>
+                            <td colspan="9" style="text-align: center; padding: 20px;">Carregando dados...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -60,7 +60,7 @@
     </main>
 
     <script src="/admin/paginacao.js"></script>
-    <script src="comissoes.js"></script>
+    <script src="comissoes.js?v=prestacao1"></script>
 </body>
 </html>
 

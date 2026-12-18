@@ -34,12 +34,12 @@
 
     <main class="admin-content" id="admin-main" tabindex="-1">
         <header class="content-header">
-            <div><p class="admin-page-eyebrow">PAINEL DO CAMBISTA</p><h1 id="cambista-welcome">Carregando seu painel...</h1><p class="admin-page-description">Acompanhe seu saldo, emita cartelas e consulte suas comissões.</p></div>
+            <div><p class="admin-page-eyebrow">PAINEL DO CAMBISTA</p><h1 id="cambista-welcome">Carregando seu painel...</h1><p class="admin-page-description">Registre vendas, acompanhe seus repasses e consulte suas comissões.</p></div>
         </header>
 
         <section class="card admin-section" id="afiliado">
             <h2>Meu Link de Afiliado (Venda Online)</h2>
-            <p>Envie este link para seus clientes. As compras feitas através dele gerarão <strong>30% de comissão</strong> para você.</p>
+            <p>Envie este link para seus clientes. As compras feitas através dele gerarão <strong id="percentual-comissao">comissão</strong> para você.</p>
             <div class="form-grupo-admin link-afiliado-wrapper">
                 <input type="text" id="cambista-link" aria-label="Seu link de afiliado" value="Carregando seu link..." readonly>
                 <button id="btn-copiar-link" class="btn-comprar btn-comprar-azul">Copiar</button>
@@ -59,7 +59,7 @@
             <h2>Minhas Finanças</h2>
             <div class="status-grid cambista-finance-grid">
                 <div class="status-item">
-                    <span class="status-label">Créditos para Venda Física (Pré-pago):</span>
+                    <span class="status-label">A repassar à administração:</span>
                     <span class="status-value status-destaque" id="cambista-saldo">R$ --,--</span>
                 </div>
                 <div class="status-item">
@@ -69,9 +69,17 @@
             </div>
         </section>
 
+        <section class="card admin-section">
+            <h2>Resumo das vendas</h2>
+            <p>Total vendido com comissão registrada: <strong id="total-vendido">R$ --,--</strong></p>
+            <p>Comissão total (manual + online): <strong id="total-comissao">R$ --,--</strong></p>
+            <p id="limite-repasse"></p><p id="credito-legado" hidden></p>
+            <p>Vendas manuais: você fica com a comissão e repassa o restante. Vendas online: o Pix entra para a administração e sua comissão fica a receber. Os valores não são compensados automaticamente.</p>
+            <p>Vendas antigas pelo modelo de créditos não são cobradas novamente nem geram comissão retroativa.</p>
+        </section>
         <section class="card admin-section" id="venda">
-            <h2>Registrar Venda Física (Debita do Saldo)</h2>
-            <p>Preencha os dados do cliente e a quantidade. O valor será debitado do seu saldo de créditos.</p>
+            <h2>Registrar venda presencial</h2>
+            <p>Preencha os dados do cliente e a quantidade. A venda registra sua comissão e o valor que você deve repassar à administração. Você retém sua comissão no recebimento do cliente.</p>
             <form id="form-gerar-cartelas-cambista">
                 <div class="form-grupo-admin">
                     <label for="manual-nome">Nome do Jogador:</label>
@@ -110,12 +118,12 @@
                             <th class="col-data">Data/Hora</th>
                             <th class="col-nome">Cliente</th>
                             <th class="col-valor">Valor Venda</th>
-                            <th class="col-valor">Minha Comissão (30%)</th>
-                            <th class="col-status">Status Pgto.</th>
+                            <th class="col-valor">Minha comissão</th><th>Origem</th><th>A repassar</th>
+                            <th class="col-status">Situação / repasse</th>
                         </tr>
                     </thead>
                     <tbody id="tabela-comissoes-corpo">
-                        <tr><td colspan="5" style="text-align: center;">Carregando...</td></tr>
+                        <tr><td colspan="7" style="text-align: center;">Carregando...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -123,7 +131,7 @@
 
         </main>
 
-    <script src="painel.js?v=cambista-qr1"></script>
+    <script src="painel.js?v=prestacao1"></script>
 </body>
 </html>
 

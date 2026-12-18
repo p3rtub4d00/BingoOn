@@ -43,6 +43,8 @@ document.addEventListener('DOMContentLoaded', () => {
         vendaQr.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
 
+    let chaveVendaPendente = '';
+    const escapar = valor => String(valor ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     let precoPorCartela = 5.00; // Valor padrão, será atualizado
 
     // Função para formatar BRL
@@ -75,7 +77,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (data.success) {
                 welcomeEl.textContent = `Bem-vindo, ${data.usuario}!`;
-                saldoEl.textContent = formatarBRL(data.saldo);
+                saldoEl.textContent = formatarBRL(data.repassePendente);
+                chaveVendaPendente = 'venda-cambista-pendente:' + data.usuario;
+                const pendente = JSON.parse(localStorage.getItem(chaveVendaPendente) || 'null');
+                if (pendente) {
+                    nomeInput.value = pendente.body.nome; telefoneInput.value = pendente.body.telefone; quantidadeInput.value = pendente.body.quantidade;
+                    mostrarStatus(vendaStatusEl, 'Há uma venda sem resposta confirmada. Clique em Gerar e Vender para recuperar a mesma venda antes de iniciar outra.', false);
+                }
+                document.getElementById('percentual-comissao').textContent = data.percentualComissao + '% de comissão';
+                const legado = document.getElementById('credito-legado');
+                legado.hidden = !(data.saldoLegado > 0);
+                legado.textContent = 'Crédito do modelo anterior: ' + formatarBRL(data.saldoLegado) + '. Solicite a conferência e o acerto separado à administração.';
+                document.getElementById('limite-repasse').textContent = data.limiteRepasse > 0 ? 'Limite de repasse pendente: ' + formatarBRL(data.limiteRepasse) : 'Limite de repasse: sem limite definido.';
                 ofertaAtual = data.oferta;
                 precoPorCartela = parseFloat(data.precoCartela || '5.00'); // Pega o preço da cartela
                 atualizarCustoVenda(); // Atualiza o custo
@@ -112,9 +125,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (formGerar) {
         formGerar.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const nome = nomeInput.value.trim();
-            const telefone = telefoneInput.value.trim();
-            const quantidade = parseInt(quantidadeInput.value);
+            if (btnGerar.disabled) return;
+            let nome = nomeInput.value.trim();
+            let telefone = telefoneInput.value.trim();
+            let quantidade = Number(quantidadeInput.value);
 
             if (!nome || !quantidade || quantidade < 1) {
                 mostrarStatus(vendaStatusEl, 'Preencha o nome do jogador e a quantidade.', false);
@@ -132,20 +146,29 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 await carregarStatus();
                 if (!ofertaAtual) throw new Error('Atualize o painel para consultar os prêmios.');
-                if (!confirm(`Linha: ${ofertaAtual.linha > 0 ? formatarBRL(ofertaAtual.linha) : 'não disponível'}. Cartela cheia: ${formatarBRL(ofertaAtual.cheia)}. Preço por cartela: ${formatarBRL(ofertaAtual.preco)}. Participantes virtuais controlados pelo sistema podem disputar a cartela cheia e a linha, salvo reserva da linha aos jogadores reais. Vale horizontal, vertical ou uma das duas diagonais. Informe ao comprador. Confirmar venda?`)) return;
+                let pedido = JSON.parse(localStorage.getItem(chaveVendaPendente) || 'null');
+                if (!pedido && !confirm(`Linha: ${ofertaAtual.linha > 0 ? formatarBRL(ofertaAtual.linha) : 'não disponível'}. Cartela cheia: ${formatarBRL(ofertaAtual.cheia)}. Preço por cartela: ${formatarBRL(ofertaAtual.preco)}. Participantes virtuais controlados pelo sistema podem disputar a cartela cheia e a linha, salvo reserva da linha aos jogadores reais. Vale horizontal, vertical ou uma das duas diagonais. Informe ao comprador. Confirmar venda?`)) return;
+                if (!pedido) {
+                    pedido = { id: crypto.randomUUID(), body: { nome, telefone, quantidade, oferta: ofertaAtual } };
+                    localStorage.setItem(chaveVendaPendente, JSON.stringify(pedido));
+                } else {
+                    nome = pedido.body.nome; telefone = pedido.body.telefone; quantidade = pedido.body.quantidade;
+                }
                 const response = await fetch('/cambista/gerar-cartelas', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                    body: JSON.stringify({ nome, telefone, quantidade, oferta: ofertaAtual }),
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'Idempotency-Key': pedido.id },
+                    body: JSON.stringify(pedido.body),
                 });
 
                 const data = await response.json();
 
                 if (response.ok && data.success) {
                     // Sucesso!
-                    mostrarStatus(vendaStatusEl, 'Venda registrada! Cartelas geradas abaixo.', true);
+                    localStorage.removeItem(chaveVendaPendente);
+                    mostrarStatus(vendaStatusEl, 'Venda #' + data.vendaId + (data.jaRegistrada ? ' recuperada.' : ' registrada.') + ' Comissão: ' + formatarBRL(data.comissao) + '. A repassar: ' + formatarBRL(data.repasse) + '.', true);
                     formGerar.reset(); 
-                    saldoEl.textContent = formatarBRL(data.novoSaldo); // Atualiza o saldo na tela
+                    await carregarStatus();
+                    await carregarComissoes();
 
                     // Renderiza as cartelas para impressão
                     data.cartelas.forEach(cartelaObj => {
@@ -155,11 +178,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     btnImprimir.style.display = 'block';
 
                 } else {
-                    // Erro (ex: saldo insuficiente)
+                    if ([400,403].includes(response.status)) localStorage.removeItem(chaveVendaPendente);
                     throw new Error(data.message || 'Erro desconhecido.');
                 }
             } catch (error) {
-                mostrarStatus(vendaStatusEl, error.message, false);
+                mostrarStatus(vendaStatusEl, error.message + ' Se a resposta ficou incerta, clique novamente para recuperar a mesma venda; não será registrada outra.', false);
                 avisoImpressao.textContent = `Erro: ${error.message}`;
             } finally {
                 btnGerar.disabled = false;
@@ -178,7 +201,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const divCartela = document.createElement('div'); divCartela.classList.add('mini-cartela');
         const header = document.createElement('div'); header.classList.add('mini-cartela-header');
         header.innerHTML = `
-            <span class="nome-jogador">${nomeJogador || ''}</span>
+            <span class="nome-jogador">${escapar(nomeJogador || '')}</span>
             <span>Sorteio: #${cartelaObj?.s_id || '?'}</span>
             <span>ID: ${cartelaObj?.c_id || '?'}</span>
         `;
@@ -200,7 +223,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const footer = document.createElement('div');
         footer.classList.add('mini-cartela-footer');
         footer.innerHTML = `
-            <p><strong>Atenção:</strong> Em caso de prêmio (Linha ou Cheia), entre em contato pelo <strong>WhatsApp (69) 99969-5779</strong> para resgatar. O pagamento do prêmio pode demorar ate 48h.</p>
+            <p><strong>Atenção:</strong> Em caso de prêmio (Linha ou Cheia), entre em contato pelo <strong>WhatsApp (69) 99969-5779</strong> para resgatar. O pagamento do prêmio será realizado em até 24 horas após a comunicação ao atendimento, mediante conferência.</p>
         `;
         divCartela.appendChild(footer);
         
@@ -246,6 +269,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 // ==================================================
                 // Atualiza o total pendente (lendo data.totalPendente)
                 comissaoPendenteEl.textContent = formatarBRL(data.totalPendente);
+                saldoEl.textContent = formatarBRL(data.repassePendente);
+                document.getElementById('total-vendido').textContent = formatarBRL(data.totalVendido);
+                document.getElementById('total-comissao').textContent = formatarBRL(data.totalComissao);
                 // ==================================================
 
                 // Preenche a tabela
@@ -259,24 +285,24 @@ document.addEventListener('DOMContentLoaded', () => {
                         // --- CORREÇÃO (Voltando para a lógica antiga do seu server) ---
                         // ==================================================
                         linha.innerHTML = `
-                            <td class="col-data">${c.data_formatada}</td>
-                            <td class="col-nome">${c.nome_jogador}</td>
+                            <td class="col-data">${escapar(c.data_formatada)}</td>
+                            <td class="col-nome">${escapar(c.nome_jogador)}</td>
                             <td class="col-valor">${formatarBRL(c.valor_venda)}</td>
-                            <td class="col-valor" style="font-weight:bold; color:var(--color-pix-green);">${formatarBRL(c.valor_comissao)}</td>
-                            <td class="col-status"><span class="status-pagamento ${statusClasse}">${c.status_pagamento}</span></td>
+                            <td class="col-valor" style="font-weight:bold; color:var(--color-pix-green);">${formatarBRL(c.valor_comissao)} (${c.percentual ?? 30}%)</td><td>${c.origem === 'manual' ? 'Manual' : 'Online'}</td><td>${c.origem === 'manual' ? formatarBRL(c.repasse) : '—'}</td>
+                            <td class="col-status"><span class="status-pagamento ${statusClasse}">${escapar(c.origem === 'manual' ? 'Comissão retida · repasse ' + c.status_repasse : c.status_pagamento)}</span></td>
                         `;
                         // ==================================================
                         
                         tabelaComissoesCorpo.appendChild(linha);
                     });
                 } else {
-                    tabelaComissoesCorpo.innerHTML = `<tr><td colspan="5" style="text-align: center;">Nenhuma comissão registrada.</td></tr>`;
+                    tabelaComissoesCorpo.innerHTML = `<tr><td colspan="7" style="text-align: center;">Nenhuma comissão registrada.</td></tr>`;
                 }
             } else {
                 throw new Error(data.message);
             }
         } catch (err) {
-            tabelaComissoesCorpo.innerHTML = `<tr><td colspan="5" style="text-align: center; color: red;">${err.message}</td></tr>`;
+            tabelaComissoesCorpo.innerHTML = `<tr><td colspan="7" style="text-align: center; color: red;">${escapar(err.message)}</td></tr>`;
             comissaoPendenteEl.textContent = "Erro";
         }
     }
