@@ -1,6 +1,6 @@
 {
-  "name": "Pix do Bingo",
-  "short_name": "Pix Bingo",
+  "name": "BingoOn",
+  "short_name": "BingoOn",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#061626",

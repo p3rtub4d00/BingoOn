@@ -5,7 +5,7 @@
     function linhas(p) {
         const valor = p.valor_premio == null ? 'Consultar administração' : Number(p.valor_premio).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         return [
-            'PIX DO BINGO', 'COMPROVANTE DE PREMIAÇÃO', '',
+            'BingoOn', 'COMPROVANTE DE PREMIAÇÃO', '',
             `Registro: ${texto(p._id) || 'Consultar administração'}`,
             `Sorteio: #${texto(p.sorteio_id)}`,
             `Cartela: ${texto(p.cartela_id) || 'Não informada'}`,
@@ -48,7 +48,7 @@
         rect(0,730,595,112,'0.03 0.30 0.23');
         // Emblema vetorial da marca, legível também na impressão.
         [[54,789],[40,775],[68,775],[54,761]].forEach(([x,y]) => comandos.push('0.20 0.87 0.57 rg '+x+' '+(y+9)+' m '+(x+9)+' '+y+' l '+x+' '+(y-9)+' l '+(x-9)+' '+y+' l h f'));
-        label('PIX DO BINGO',92,787,23,'1 1 1');
+        label('BingoOn',92,787,23,'1 1 1');
         label('COMPROVANTE DE PREMIAÇÃO',92,761,11,'0.75 0.94 0.84');
         label('VALOR DO PRÊMIO',40,696,10,'0.36 0.44 0.48');
         label(p.valor_premio == null ? 'Consultar administração' : Number(p.valor_premio).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),40,659,30,'0.03 0.42 0.29');
@@ -100,7 +100,7 @@
         const janela = janelaExistente || window.open('', '_blank');
         if (!janela) { window.alert('Permita abrir a janela de impressão ou utilize Baixar PDF.'); return false; }
         janela.opener = null;
-        janela.document.title = 'Comprovante de premiação - Pix do Bingo';
+        janela.document.title = 'Comprovante de premiação - BingoOn';
         janela.document.body.replaceChildren();
         const viewport = janela.document.createElement('meta'); viewport.name = 'viewport'; viewport.content = 'width=device-width, initial-scale=1'; janela.document.head.appendChild(viewport);
         const style = janela.document.createElement('style');
@@ -108,7 +108,7 @@
         janela.document.head.appendChild(style);
         const main = janela.document.createElement('main');
         const header = janela.document.createElement('header');
-        const h1 = janela.document.createElement('h1'); h1.textContent = 'PIX DO BINGO';
+        const h1 = janela.document.createElement('h1'); h1.textContent = 'BingoOn';
         const h2 = janela.document.createElement('h2'); h2.textContent = 'COMPROVANTE DE PREMIAÇÃO';
         header.append(h1,h2); main.append(header);
         const valorLabel = janela.document.createElement('div'); valorLabel.className = 'valor-label'; valorLabel.textContent = 'Valor individual do prêmio'; main.append(valorLabel);
