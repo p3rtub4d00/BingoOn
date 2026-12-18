@@ -41,3 +41,13 @@
 .cambista-panel-body .venda-qr p { max-width:520px; margin:12px auto; }
 @media(max-width:600px) { .cambista-panel-body #btn-vender-qr { width:100%; } }
 @media print { .cambista-panel-body #venda-qr { display:none!important; } }
+
+.repasse-pix-form { display:flex; flex-direction:column; gap:12px; margin:20px 0; max-width:520px; }
+.repasse-pix-form input { width:100%; box-sizing:border-box; }
+.repasse-pix-cobranca { padding:20px; margin:16px 0; border:1px solid #c9e0d8; border-radius:16px; background:#f3faf7; overflow-wrap:anywhere; }
+.repasse-pix-cobranca[hidden], #repasse-pix-imagem[hidden] { display:none; }
+#repasse-pix-imagem { display:block; width:min(100%,320px); height:auto; margin:16px auto; background:#fff; }
+#repasse-pix-codigo { display:block; width:100%; box-sizing:border-box; margin:12px 0; }
+.repasse-pix-acoes { display:flex; flex-wrap:wrap; gap:10px; }
+@media(max-width:600px) { .repasse-pix-acoes button { width:100%; } }
+@media print { .repasse-pix-form, .repasse-pix-cobranca, #repasse-pix-status, #repasse-selecionar { display:none!important; } }

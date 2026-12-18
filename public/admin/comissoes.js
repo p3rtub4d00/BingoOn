@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return numero.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
 
+    document.addEventListener('comissoesLoteAtualizado', carregarComissoes);
     // Função para buscar dados
     async function carregarComissoes() {
         if (!tabelaCorpo || !totalPendenteEl) {
@@ -80,12 +81,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td class="col-valor">${formatarBRL(c.valor_comissao)} (${c.percentual ?? 30}%)</td><td>${c.origem === 'manual' ? 'Manual' : 'Online'}</td><td>${c.origem === 'manual' ? formatarBRL(c.repasse) : '—'}</td>
                 <td class="col-status">
                     <span class="status-pagamento ${statusClasse}">
-                        ${c.origem === 'manual' ? 'Comissão retida / repasse ' + c.status_repasse : c.status_pagamento}
+                        ${c.origem === 'manual' ? (c.status_pagamento === 'retida' ? 'Comissão recebida no modelo anterior' : 'Comissão ' + c.status_pagamento) + ' / repasse ' + c.status_repasse : c.status_pagamento}
+                        ${c.recebido_pagamento_id ? '<br>Pix: ' + String(c.recebido_pagamento_id).replace(/</g,'&lt;') : ''}
                     </span>
                 </td>
                 <td class="col-acao">
                     ${c.origem === 'manual'
-                        ? (c.status_repasse === 'pendente' ? `<button class="btn-receber btn-comprar btn-comprar-azul" data-id="${c.id}">Confirmar repasse recebido</button>` : 'Repasse recebido')
+                        ? (c.status_repasse === 'pendente' && c.pix_repasse_id ? `<span>Pix aberto</span><button class="btn-cancelar-pix" data-id="${c.pix_repasse_id}">Cancelar Pix para acerto manual</button>` : c.status_repasse === 'pendente' ? `<button class="btn-receber btn-comprar btn-comprar-azul" data-id="${c.id}">Confirmar repasse recebido</button>` : 'Repasse recebido')
                         : (c.status_pagamento === 'pendente' ? `<button class="btn-pagar" data-id="${c.id}">Marcar como Pago</button>` : 'Pago')}
 
                 </td>
@@ -142,7 +144,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Delegação de evento na tabela
-    tabelaCorpo.addEventListener('click', (event) => {
+    tabelaCorpo.addEventListener('click', async (event) => {
+        if (event.target.classList.contains('btn-cancelar-pix')) {
+            if (!confirm('Cancelar a cobrança Pix inteira vinculada a esta venda? As vendas só serão liberadas para acerto manual após a confirmação do cancelamento.')) return;
+            const btn=event.target;btn.disabled=true;
+            try {
+                const r=await fetch('/admin/api/cambistas/cancelar-pix-repasse',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:btn.dataset.id})});
+                const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||'Não foi possível cancelar o Pix.');
+                alert(d.cobranca.estado==='pago'?'O Pix já foi pago. Os repasses foram confirmados automaticamente.':'Pix cancelado. Confira o dinheiro recebido antes da baixa manual.');
+                await carregarComissoes();
+            }catch(e){alert(e.message);btn.disabled=false;}
+            return;
+        }
         if ((event.target.classList.contains('btn-pagar') || event.target.classList.contains('btn-receber')) && !event.target.disabled) {
             const id = event.target.dataset.id;
             if (id) {

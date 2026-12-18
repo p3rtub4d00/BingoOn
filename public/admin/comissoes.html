@@ -20,18 +20,24 @@
             <h2>Resumo das Comissões</h2>
             <div class="relatorio-resumo">
                 <div class="resumo-card">
-                    <h3>Comissões online a pagar</h3>
+                    <h3>Comissões a pagar (manual + online)</h3>
                     <span class="valor arrecadado" id="total-comissoes-pendentes">R$ 0,00</span>
                 </div>
             </div>
         </section>
 
         <section class="card admin-section">
+            <h2>Pagamento de comissões por cambista</h2>
+            <p>Pague o total das comissões manuais e online ao cambista. Depois de conferir o pagamento realizado, use Confirmar pagamento total. Este botão registra a baixa; não transfere dinheiro.</p>
+            <p id="comissoes-resumo-status" role="status"></p>
+            <div class="tabela-relatorio-container"><table class="relatorio-vendas"><thead><tr><th>Cambista</th><th>Manual a receber</th><th>Online a receber</th><th>Total a pagar</th><th>A repassar pelo cambista</th><th>Ação</th></tr></thead><tbody id="comissoes-resumo-corpo"></tbody></table></div>
+        </section>
+        <section class="card admin-section">
             <h2>Histórico de Comissões</h2>
             <p>Histórico das comissões e dos repasses das vendas manuais e online.</p>
             
             <p class="admin-table-hint">Deslize a tabela para ver todas as informações.</p><div class="tabela-relatorio-container" tabindex="0" role="region" aria-label="Tabela de comissões">
-                <p>Repasses manuais pendentes: <strong id="total-repasses-pendentes">R$ --,--</strong></p><p>Na venda manual, a comissão já fica com o cambista. Confirme o repasse somente após receber o valor. A baixa é integral por venda. As comissões pendentes de pagamento abaixo são das vendas online.</p><table class="relatorio-vendas relatorio-vencedores"> 
+                <p>Repasses manuais pendentes: <strong id="total-repasses-pendentes">R$ --,--</strong></p><p>Na venda manual, o cambista repassa o valor integral. As comissões manuais e online são pagas juntas, pelo resumo acima. Confirme o repasse somente após receber o dinheiro. A baixa é integral por venda. Vendas com Pix aberto exigem cancelar a cobrança e confirmar o cancelamento antes de um acerto manual. O pagamento das comissões e o recebimento dos repasses são operações separadas.</p><table class="relatorio-vendas relatorio-vencedores"> 
                     <thead>
                         <tr>
                             <th class="col-data">Data/Hora</th>
@@ -60,7 +66,8 @@
     </main>
 
     <script src="/admin/paginacao.js"></script>
-    <script src="comissoes.js?v=prestacao1"></script>
+    <script src="comissoes-resumo.js?v=repasse-pix1"></script>
+    <script src="comissoes.js?v=repasse-pix1"></script>
 </body>
 </html>
 

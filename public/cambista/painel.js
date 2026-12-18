@@ -272,6 +272,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 saldoEl.textContent = formatarBRL(data.repassePendente);
                 document.getElementById('total-vendido').textContent = formatarBRL(data.totalVendido);
                 document.getElementById('total-comissao').textContent = formatarBRL(data.totalComissao);
+                document.getElementById('total-comissao-recebida').textContent = formatarBRL(data.totalComissaoRecebida);
                 // ==================================================
 
                 // Preenche a tabela
@@ -285,24 +286,28 @@ document.addEventListener('DOMContentLoaded', () => {
                         // --- CORREÇÃO (Voltando para a lógica antiga do seu server) ---
                         // ==================================================
                         linha.innerHTML = `
+                            <td>${c.origem === 'manual' && c.status_repasse === 'pendente' && !c.pix_repasse_id
+                                ? `<input type="checkbox" data-repasse-id="${escapar(c.id || c._id)}" data-centavos="${Math.round(c.repasse * 100)}" aria-label="Selecionar repasse de ${escapar(c.nome_jogador)}">`
+                                : (c.pix_repasse_id && c.status_repasse === 'pendente' ? 'Pix aberto' : '—')}</td>
                             <td class="col-data">${escapar(c.data_formatada)}</td>
                             <td class="col-nome">${escapar(c.nome_jogador)}</td>
                             <td class="col-valor">${formatarBRL(c.valor_venda)}</td>
                             <td class="col-valor" style="font-weight:bold; color:var(--color-pix-green);">${formatarBRL(c.valor_comissao)} (${c.percentual ?? 30}%)</td><td>${c.origem === 'manual' ? 'Manual' : 'Online'}</td><td>${c.origem === 'manual' ? formatarBRL(c.repasse) : '—'}</td>
-                            <td class="col-status"><span class="status-pagamento ${statusClasse}">${escapar(c.origem === 'manual' ? 'Comissão retida · repasse ' + c.status_repasse : c.status_pagamento)}</span></td>
+                            <td class="col-status"><span class="status-pagamento ${statusClasse}">${escapar(c.origem === 'manual' ? (c.status_pagamento === 'retida' ? 'Comissão recebida no modelo anterior' : 'Comissão ' + c.status_pagamento) + ' · repasse ' + c.status_repasse : c.status_pagamento)}${c.recebido_pagamento_id ? '<br>Pix: ' + escapar(c.recebido_pagamento_id) : ''}</span></td>
                         `;
                         // ==================================================
                         
                         tabelaComissoesCorpo.appendChild(linha);
                     });
                 } else {
-                    tabelaComissoesCorpo.innerHTML = `<tr><td colspan="7" style="text-align: center;">Nenhuma comissão registrada.</td></tr>`;
+                    tabelaComissoesCorpo.innerHTML = `<tr><td colspan="8" style="text-align: center;">Nenhuma comissão registrada.</td></tr>`;
                 }
+                document.dispatchEvent(new CustomEvent('repassesAtualizados'));
             } else {
                 throw new Error(data.message);
             }
         } catch (err) {
-            tabelaComissoesCorpo.innerHTML = `<tr><td colspan="7" style="text-align: center; color: red;">${escapar(err.message)}</td></tr>`;
+            tabelaComissoesCorpo.innerHTML = `<tr><td colspan="8" style="text-align: center; color: red;">${escapar(err.message)}</td></tr>`;
             comissaoPendenteEl.textContent = "Erro";
         }
     }
@@ -310,6 +315,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- FIM DA MODIFICAÇÃO (FUNÇÕES DE AFILIADO) ---
     // ==================================================
 
+    document.addEventListener('repassePixAtualizado', () => { carregarStatus(); carregarComissoes(); });
     // Carrega tudo ao iniciar
     carregarStatus();
     carregarComissoes(); // <-- CHAMA A NOVA FUNÇÃO

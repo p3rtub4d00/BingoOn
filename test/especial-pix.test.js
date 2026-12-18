@@ -41,7 +41,7 @@ function fixture({savedId=original,metadataId,existing=false,tipo='especial',spe
         rodadaVenda:()=>500, ofertaRodada:()=>({linha:100,cheia:500}), PREMIO_LINHA:100, PREMIO_CHEIA:500,
         gerarCartelaRegular:id=>({s_id:id,c_id:'regular'}),
         app:{post:(url,middleware,fn)=>{handler=fn;}},express:{raw:()=>()=>{}},
-        validarWebhookMP: () => true, // Assinatura é exercitada nos testes específicos do webhook.
+        gestorRepassePix:{webhook:async()=>false},validarWebhookMP: () => true, // Assinatura é exercitada nos testes específicos do webhook.
         MERCADOPAGO_WEBHOOK_SECRET:undefined,mpClient:{}, clienteMP:async()=>({payment:new ctx.Payment(),contaId:'42',contexto:{}}), conferirRecebedor:()=>{},Payment:class{async get(){return payment;}},
         PagamentoPendente:{findOne:async()=>p,deleteOne:async()=>{removed++;}},
         Venda:{findOne:async q=>[...sales.values()].find(v=>match(v,q))||null,

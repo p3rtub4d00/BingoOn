@@ -23,6 +23,8 @@ const { validarConfigValores } = require('./lib/validar-config-valores');
 const { validarConfigEspecial } = require('./lib/validar-config-especial');
 const { comProtecaoEspecial, protegerEspecialVendido } = require('./lib/proteger-especial-vendido');
 const prestacaoCambista = require('./lib/prestacao-cambista');
+const { criarModeloRepassePix, criarGestorRepassePix } = require('./lib/repasse-pix');
+const comissoesCambista = require('./lib/comissoes-cambista');
 const { confirmarComissaoPaga } = require('./lib/confirmar-comissao-paga');
 const { lerPagina, paginacaoAdmin } = require('./lib/paginacao-admin');
 const { filtroBuscaVendas } = require('./lib/busca-vendas');
@@ -94,6 +96,7 @@ const CambistaSchema = new mongoose.Schema({
     saldo_creditos: { type: Number, default: 0 }, // Histórico pré-pago, preservado e não utilizado em novas vendas.
     pendente_repasse_centavos: { type: Number, default: 0 },
     limite_repasse_centavos: { type: Number, default: 0 },
+    revisao_repasse_pix: { type: Number, default: 0 },
     limite_alterado_em: Date, limite_alterado_por: String,
     seguranca_bootstrap_hash: String,
     ativo: { type: Boolean, default: true },
@@ -156,7 +159,9 @@ const ComissaoSchema = new mongoose.Schema({
     valor_venda: Number,
     valor_comissao: Number,
     comissao_bp: Number, origem: String, repasse_centavos: Number, status_repasse: String,
-    recebido_em: Date, recebido_por: String,
+    repasse_anterior_centavos:Number, ajuste_repasse_centavos:Number, modelo_repasse:String, migrado_em:Date,
+    pago_em:Date, pago_por:String, lote_pagamento_id:String,
+    recebido_em: Date, recebido_por: String, pix_repasse_id: String, recebido_pagamento_id: String,
     status_pagamento: { type: String, default: 'pendente' },
     timestamp: { type: Date, default: Date.now }
 });
@@ -297,6 +302,13 @@ async function clienteMP(registro) {
     const contexto = registro ? await gestorMP.paraPagamento(registro) : await gestorMP.paraNovaCobranca();
     return { payment: createPixClient({context: contexto}), contaId: contexto.contaId, contexto };
 }
+const RepassePix = criarModeloRepassePix(mongoose);
+const PagamentoComissoesCambista = comissoesCambista.criarModeloPagamentoComissoes(mongoose);
+let migracaoBruto;
+function garantirModeloBruto() {
+    return migracaoBruto||(migracaoBruto=comissoesCambista.migrarRepassesParaBruto({mongoose,Comissao,Cambista}).catch(e=>{migracaoBruto=null;throw e;}));
+}
+const gestorRepassePix = criarGestorRepassePix({mongoose,Invoice:RepassePix,Comissao,Cambista,gestorMP,origin:process.env.BASE_URL});
 const MERCADOPAGO_WEBHOOK_SECRET = [process.env.MERCADOPAGO_WEBHOOK_SECRET, process.env.MERCADOPAGO_OAUTH_WEBHOOK_SECRET].filter(Boolean);
 
 function formatarDataBR(date) {
@@ -387,6 +399,7 @@ app.post('/webhook-mercadopago', express.raw({ type: 'application/json' }), asyn
 
         if (['payment', 'order', 'orders'].includes(reqBody.type)) {
             const paymentId = reqBody.data.id;
+            if(await gestorRepassePix.webhook(paymentId,reqBody.data?.external_reference||req.query?.['data.external_reference']))return res.sendStatus(200);
             const pendente = await PagamentoPendente.findOne({ payment_id: paymentId });
             const anuncio = pendente ? null : await Advertisement.findOne({ payment_id: String(paymentId) });
             if (!pendente && !anuncio) return res.sendStatus(200);
@@ -1410,6 +1423,24 @@ app.post('/admin/api/cambistas/receber-repasse',checkAdmin,async(req,res)=>{
     try {exigirOrigemPrestacao(req);res.json(await prestacaoCambista.receberRepasse({mongoose,Comissao,Cambista,id:req.body?.id,usuario:req.session.usuario||'admin'}));}
     catch(e){res.status(e.status||503).json({success:false,message:e.status?e.message:'Não foi possível confirmar o recebimento. Atualize o histórico antes de tentar novamente.'});}
 });
+app.get('/admin/api/comissoes/resumo',checkAdmin,async(req,res)=>{
+    try {
+        await garantirModeloBruto();
+        const grupos=await Comissao.aggregate([
+            {$match:{status_pagamento:'pendente'}},
+            {$group:{_id:'$cambista_id',manual:{$sum:{$cond:[{$eq:['$origem','manual']},{$round:[{$multiply:['$valor_comissao',100]},0]},0]}},online:{$sum:{$cond:[{$ne:['$origem','manual']},{$round:[{$multiply:['$valor_comissao',100]},0]},0]}},quantidade:{$sum:1},comissaoIds:{$push:'$_id'}}}
+        ]);
+        const lista=[];
+        for(const g of grupos){const c=await Cambista.findById(g._id).select('usuario pendente_repasse_centavos');lista.push({id:String(g._id),usuario:c?.usuario||'Cambista removido',manual:g.manual/100,online:g.online/100,total:(g.manual+g.online)/100,valorCentavos:g.manual+g.online,quantidade:g.quantidade,comissaoIds:g.comissaoIds.map(String),repassePendente:(c?.pendente_repasse_centavos||0)/100});}
+        lista.sort((a,b)=>a.usuario.localeCompare(b.usuario));res.json({success:true,cambistas:lista});
+    }catch(e){res.status(503).json({success:false,message:'Não foi possível consultar o resumo de comissões.'});}
+});
+app.post('/admin/api/comissoes/pagar-lote',checkAdmin,async(req,res)=>{
+    try {
+        exigirOrigemPrestacao(req);await garantirModeloBruto();
+        res.json(await comissoesCambista.pagarComissoesEmLote({mongoose,Comissao,Lote:PagamentoComissoesCambista,cambistaId:req.body?.cambistaId,pedidoId:req.get('Idempotency-Key'),valorCentavos:req.body?.valorCentavos,comissaoIds:req.body?.comissaoIds,usuario:req.session.usuario||'admin'}));
+    }catch(e){res.status([400,403,409].includes(e.status)?e.status:503).json({success:false,message:e.status?e.message:'Não foi possível confirmar o pagamento. Confira o histórico antes de tentar novamente.'});}
+});
 app.get('/admin/api/comissoes', checkAdmin, async (req, res) => {
     try {
     const paginaPedida = lerPagina(req.query);
@@ -1429,6 +1460,7 @@ app.get('/admin/api/comissoes', checkAdmin, async (req, res) => {
         id: c._id, venda_id:c.venda_id?._id, sorteio_id:c.venda_id?.sorteio_id, quantidade_cartelas:c.venda_id?.quantidade_cartelas,
         valor_venda: c.valor_venda,
         valor_comissao: c.valor_comissao,
+        pix_repasse_id:c.pix_repasse_id, recebido_pagamento_id:c.recebido_pagamento_id,
         origem:c.origem||'online', percentual:(c.comissao_bp??3000)/100, repasse:(c.repasse_centavos||0)/100, status_repasse:c.status_repasse, recebido_em:c.recebido_em, recebido_por:c.recebido_por,
         status_pagamento: c.status_pagamento,
         data_formatada: formatarDataBR(c.timestamp),
@@ -1503,6 +1535,7 @@ app.get('/cambista/meu-status', checkCambista, async (req, res) => {
 app.post('/cambista/gerar-cartelas', checkCambista, licencaMaster.protegerHttp, async (req, res) => {
     try {
         exigirOrigemPrestacao(req);
+        await garantirModeloBruto();
         const { quantidade, nome, telefone } = req.body || {};
         const resultado = await comProtecaoRegular(async () => realizarVendaCambista({
             mongoose, Cambista, Venda, Comissao,
@@ -1532,6 +1565,24 @@ app.post('/cambista/gerar-cartelas', checkCambista, licencaMaster.protegerHttp, 
     }
 });
 
+// Repasse Pix usa a conta da instalação e valores calculados no servidor.
+const erroRepassePix=(res,e)=>res.status([400,403,404,409,503].includes(e.status)?e.status:503).json({success:false,message:e.status?e.message:'Não foi possível consultar o repasse. Atualize antes de tentar novamente.'});
+app.post('/cambista/repasses/pix',checkCambista,async(req,res)=>{
+    try {exigirOrigemPrestacao(req);res.json({success:true,cobranca:await gestorRepassePix.gerar(req.session.cambistaId,req.body?.comissaoIds,req.body?.email)});}
+    catch(e){erroRepassePix(res,e);}
+});
+app.get('/cambista/repasses/pix',checkCambista,async(req,res)=>{
+    try {res.json({success:true,cobranca:await gestorRepassePix.consultar(req.session.cambistaId,req.query.id)});}
+    catch(e){erroRepassePix(res,e);}
+});
+app.post('/cambista/repasses/pix/cancelar',checkCambista,async(req,res)=>{
+    try {exigirOrigemPrestacao(req);res.json({success:true,cobranca:await gestorRepassePix.cancelar(req.session.cambistaId,req.body?.id)});}
+    catch(e){erroRepassePix(res,e);}
+});
+app.post('/admin/api/cambistas/cancelar-pix-repasse',checkAdmin,async(req,res)=>{
+    try {exigirOrigemPrestacao(req);res.json({success:true,cobranca:await gestorRepassePix.cancelar(null,req.body?.id)});}
+    catch(e){erroRepassePix(res,e);}
+});
 app.get('/cambista/minhas-comissoes', checkCambista, async (req, res) => {
     const comissoes = await Comissao.find({ cambista_id: req.session.cambistaId })
         .populate('venda_id', 'nome_jogador sorteio_id quantidade_cartelas')
@@ -1552,6 +1603,7 @@ app.get('/cambista/minhas-comissoes', checkCambista, async (req, res) => {
     res.json({success:true,comissoes:formatadas,totalPendente:pendentes[0]?.total||0,
         totalVendido:comissoes.reduce((n,c)=>n+(c.valor_venda||0),0),
         totalComissao:comissoes.reduce((n,c)=>n+(c.valor_comissao||0),0),
+        totalComissaoRecebida:comissoes.filter(c=>['pago','retida'].includes(c.status_pagamento)).reduce((n,c)=>n+(c.valor_comissao||0),0),
         repassePendente:(req.cambista.pendente_repasse_centavos||0)/100});
 });
 
@@ -2522,6 +2574,7 @@ async function inicializarMetaLinha(salvo) {
     const timerLicenca = setInterval(() => licencaMaster.consultar().catch(() => {}), 5000);
     timerLicenca.unref();
     await inicializarDados();
+    await garantirModeloBruto();
     await carregarConfiguracoes();
     const salvo = await GameState.findOne({ chave: 'estado_atual' });
     await migrarEspecialLegado(salvo);
@@ -2536,6 +2589,7 @@ async function inicializarMetaLinha(salvo) {
     await expirarAnuncios().catch(e => console.error('Falha ao expirar anúncios:', e.message));
     // Um único agendamento por processo, independente de quantas vezes o painel salvar.
     setInterval(() => expirarAnuncios().catch(e => console.error('Falha ao expirar anúncios:', e.message)), 60000);
+    setInterval(() => gestorRepassePix.conciliarPendentes().catch(e => console.error('Falha na conciliação de repasses Pix:', e.message)), 60000);
     server.listen(PORTA, '0.0.0.0', () => console.log(`Servidor Mongo rodando em 0.0.0.0:${PORTA}`));
 })().catch(e => {
     console.error('Falha ao recuperar partida; sorteio não iniciado:', e.message);

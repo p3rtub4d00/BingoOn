@@ -191,7 +191,7 @@ test('webhook de anúncio usa conta original e recusa recebedor diferente antes 
         const anuncio = { payment_id: '123', mp_conta_id: '42', payment_status: 'pending', imagens: [], save: async () => { saved++; } };
         const ctx = {
             app: { post: (url, raw, fn) => { handler = fn; } }, express: { raw: () => () => {} },
-            validarWebhookMP: () => true, MERCADOPAGO_WEBHOOK_SECRET: 'test', conferirRecebedor,
+            gestorRepassePix:{webhook:async()=>false},validarWebhookMP: () => true, MERCADOPAGO_WEBHOOK_SECRET: 'test', conferirRecebedor,
             PagamentoPendente: { findOne: async () => null }, Advertisement: { findOne: async () => anuncio },
             clienteMP: async registro => {
                 selected = registro;
@@ -207,3 +207,4 @@ test('webhook de anúncio usa conta original e recusa recebedor diferente antes 
         assert.equal(anuncio.payment_status, recebedor === 42 ? 'approved' : 'pending');
     }
 });
+

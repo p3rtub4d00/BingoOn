@@ -6,7 +6,7 @@ function painel(storage,fetch){
  const els={};const html=fs.readFileSync(path.join(__dirname,'../public/cambista/painel.html'),'utf8');
  function element(){return {value:'',textContent:'',innerHTML:'',disabled:false,style:{},children:[],classList:{add(){}},addEventListener(name,fn){this[name]=fn;},appendChild(e){this.children.push(e);},setAttribute(){},scrollIntoView(){},focus(){},reset(){}};}
  for(const [,id] of html.matchAll(/id="([^"]+)"/g))els[id]=element();
- const scope={document:{getElementById:id=>els[id],createElement:element,addEventListener(name,fn){fn();}},window:{location:{origin:'https://bingo.example'},print(){}},crypto:{randomUUID},URL,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},fetch,setTimeout(){},confirm:()=>true,console};
+ const scope={document:{getElementById:id=>els[id],createElement:element,dispatchEvent(){},addEventListener(name,fn){fn();}},CustomEvent:class {constructor(type){this.type=type;}},window:{location:{origin:'https://bingo.example'},print(){}},crypto:{randomUUID},URL,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},fetch,setTimeout(){},confirm:()=>true,console};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/cambista/painel.js'),'utf8'),scope);return els;
 }
 const turno=()=>new Promise(r=>setImmediate(r));

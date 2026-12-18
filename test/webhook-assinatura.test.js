@@ -38,3 +38,16 @@ test('rota recusa notificação sem assinatura antes de consultar Mercado Pago o
 });
 
 test('aplicações legada e OAuth preservam assinaturas próprias sem aceitar segredo desconhecido',()=>{const f=fixture();assert.equal(validarWebhookMP(f.req,f.body,['outra-aplicacao',f.secret]),true);assert.equal(validarWebhookMP(f.req,f.body,[f.secret,'outra-aplicacao']),true);assert.equal(validarWebhookMP(f.req,f.body,['errado','outro']),false);assert.throws(()=>validarWebhookMP(f.req,f.body,[]),{status:503});});
+
+test('repasse só é encaminhado após validar assinatura e não libera cartelas ou anúncios',async()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+ const source=fs.readFileSync(path.join(__dirname,'..','server.js'),'utf8'),start=source.indexOf("app.post('/webhook-mercadopago'"),end=source.indexOf('\napp.use(express.json',start);
+ let handler,calls=0,status;const id='ORD12345678901234567890123456',secret='segredo-teste',ts='1742505638683',requestId='repasse-local';
+ const body={type:'order',data:{id,external_reference:'repasse_aaaaaaaaaaaaaaaaaaaaaaaa'}};
+ const digest=createHmac('sha256',secret).update(`id:${id.toLowerCase()};request-id:${requestId};ts:${ts};`).digest('hex');
+ const scope={app:{post:(url,middleware,fn)=>handler=fn},express:{raw:()=>()=>{}},validarWebhookMP,MERCADOPAGO_WEBHOOK_SECRET:secret,console:{error(){}},gestorRepassePix:{webhook:async(pid,hint)=>{calls++;assert.equal(pid,id);assert.equal(hint,body.data.external_reference);return true;}},PagamentoPendente:{findOne(){throw Error('não deve gerar venda de cartela');}},Advertisement:{findOne(){throw Error('não deve liberar anúncio');}}};
+ vm.runInNewContext(source.slice(start,end),scope);
+ const req={body:Buffer.from(JSON.stringify(body)),query:{'data.id':id},headers:{'x-request-id':requestId,'x-signature':`ts=${ts},v1=${digest}`}};
+ await handler(req,{sendStatus:c=>status=c});assert.equal(status,200);assert.equal(calls,1);
+ req.headers['x-signature']='ts=1,v1='+'a'.repeat(64);await handler(req,{sendStatus:c=>status=c});assert.equal(status,401);assert.equal(calls,1);
+});

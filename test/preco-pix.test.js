@@ -55,7 +55,7 @@ function webhook(p,paid=payment()) {
         rodadaVenda:()=>500, ofertaRodada:()=>({linha:100,cheia:500}), PREMIO_LINHA:100, PREMIO_CHEIA:500,
         gerarCartelaRegular:id=>({s_id:id,c_id:'regular'}),
         app:{post:(url,middleware,fn)=>{handler=fn;}},express:{raw:()=>()=>{}},
-        validarWebhookMP: () => true, // Fixture financeira representa uma notificação já autenticada.
+        gestorRepassePix:{webhook:async()=>false},validarWebhookMP: () => true, // Fixture financeira representa uma notificação já autenticada.
         MERCADOPAGO_WEBHOOK_SECRET:undefined,mpClient:{}, clienteMP:async()=>({payment:new ctx.Payment(),contaId:'42',contexto:{}}), conferirRecebedor:()=>{},
         Payment:class {async get(){return paid;}},
         PagamentoPendente:{findOne:async()=>removed?null:p,deleteOne:async()=>{removed++;}},
