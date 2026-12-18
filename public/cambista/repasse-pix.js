@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded',()=>{
     const el=id=>document.getElementById(id);
     const form=el('form-repasse-pix'),botao=el('btn-pagar-repasse'),status=el('repasse-pix-status');
-    let cobranca=null,ocupado=false,timer=null,semanas=[];
+    let cobranca=null,ocupado=false,consultando=false,timer=null,semanas=[];
     const seletor=el('repasse-semana');
     const selecionada=()=>semanas.find(s=>s.semana===seletor.value);
     const dinheiro=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -9,14 +9,14 @@ document.addEventListener('DOMContentLoaded',()=>{
         const aberta=cobranca?.estado==='aberto',semana=selecionada();
         seletor.disabled=ocupado||aberta;
         el('repasse-selecionado').textContent=dinheiro(aberta?cobranca.valor:semana?.aRepassar);
-        botao.textContent=ocupado?'Aguarde...':aberta?'Recuperar Pix aberto':'Pagar repasse da semana';
-        botao.disabled=ocupado||(!aberta&&(!semana||semana.aRepassar<=0))||Boolean(aberta&&cobranca.qr);
+        botao.textContent=ocupado?'Aguarde...':aberta?(cobranca.qr?'Ver Pix gerado':'Recuperar Pix aberto'):'Pagar repasse da semana';
+        botao.disabled=ocupado||(!aberta&&(!semana||semana.aRepassar<=0));
         el('acerto-semanal-resumo').textContent=semana
             ? 'Vendas manuais a repassar: '+dinheiro(semana.repasseBruto)+' · Comissões a compensar: '+dinheiro(semana.comissao)+(semana.aReceber>0?' · Administração deve pagar: '+dinheiro(semana.aReceber):semana.aRepassar===0?' · Saldo zero; solicite a confirmação do acerto à administração.':'')
             : 'Nenhuma semana pendente.';
         el('repasse-email').readOnly=aberta;
         if(aberta)el('repasse-email').value=cobranca.email;
-        el('repasse-pix-atualizar').disabled=ocupado;
+        el('repasse-pix-atualizar').disabled=ocupado||consultando;
         el('repasse-pix-cancelar').disabled=ocupado;
     }
     function renderizar(d){
@@ -39,26 +39,39 @@ document.addEventListener('DOMContentLoaded',()=>{
         controles();
     }
     async function api(url,body){
-        const r=await fetch(url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
-        if(r.status===403){window.location.href='/cambista/login.html';throw Error('Acesso encerrado. Entre novamente.');}
-        const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||'Não foi possível consultar o repasse.');return d.cobranca;
+        const controller=new AbortController();
+        const timeout=setTimeout(()=>controller.abort(),body?45000:15000);
+        try{
+            const r=await fetch(url,{...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{}),signal:controller.signal});
+            if(r.status===403){window.location.href='/cambista/login.html';throw Error('Acesso encerrado. Entre novamente.');}
+            const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||'Não foi possível consultar o repasse.');return d.cobranca;
+        }catch(e){
+            if(controller.signal.aborted)throw Error('A consulta demorou além do prazo. A emissão pode continuar no servidor; verifique o mesmo Pix antes de tentar novamente.');
+            throw e;
+        }finally{clearTimeout(timeout);}
     }
     async function consultar(){
-        if(ocupado)return;
-        ocupado=true;controles();
+        if(ocupado||consultando)return;
+        consultando=true;controles();
         try{renderizar(await api('/cambista/repasses/pix'+(cobranca?'?id='+encodeURIComponent(cobranca.id):'')));}
         catch(e){
             if(cobranca?.expiraEm&&new Date(cobranca.expiraEm)<=new Date()){el('repasse-pix-imagem').hidden=true;el('repasse-pix-codigo').value='';el('repasse-pix-copiar').hidden=true;}
             status.textContent=e.message+' A baixa ainda não foi confirmada nesta consulta.';throw e;
         }
-        finally{ocupado=false;controles();}
+        finally{consultando=false;controles();}
     }
     form.addEventListener('submit',async e=>{
         e.preventDefault();if(ocupado)return;
+        if(cobranca?.estado==='aberto'&&cobranca.qr){
+            el('repasse-pix-cobranca').hidden=false;
+            el('repasse-pix-cobranca').scrollIntoView?.({behavior:'smooth',block:'center'});
+            if(cobranca.expiraEm&&new Date(cobranca.expiraEm)<=new Date())await consultar().catch(()=>{});
+            return;
+        }
         const semana=cobranca?.estado==='aberto'?cobranca.semana:seletor.value;
         if(!semana&&cobranca?.estado!=='aberto')return;
         ocupado=true;controles();status.textContent='Gerando ou recuperando o mesmo Pix...';
-        try{renderizar(await api('/cambista/repasses/pix',{semana,comissaoIds:cobranca?.estado==='aberto'?cobranca.comissaoIds:undefined,email:el('repasse-email').value}));document.dispatchEvent(new CustomEvent('repassePixAtualizado'));}
+        try{renderizar(await api('/cambista/repasses/pix',{semana,comissaoIds:cobranca?.estado==='aberto'?cobranca.comissaoIds:undefined,email:el('repasse-email').value}));document.dispatchEvent(new CustomEvent('repassePixAtualizado'));el('repasse-pix-cobranca').scrollIntoView?.({behavior:'smooth',block:'center'});}
         catch(e){
             try{renderizar(await api('/cambista/repasses/pix'));}catch{}
             status.textContent=e.message+' Atualize a cobrança antes de tentar novamente.';
