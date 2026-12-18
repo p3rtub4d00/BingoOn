@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="/admin/admin.css?v=20261217">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/admin/layout.css?v=20261217">
-    <link rel="stylesheet" href="/cambista/painel.css?v=acerto-semanal1">
+    <link rel="stylesheet" href="/cambista/painel.css?v=comissao-retida2">
     <script src="/admin/layout.js?v=20261217" defer></script>
 <script src="/license-guard.js" defer></script></head>
 <body class="admin-panel-body cambista-panel-body">
@@ -63,7 +63,7 @@
                     <span class="status-value status-destaque" id="cambista-saldo">R$ --,--</span>
                 </div>
                 <div class="status-item">
-                    <span class="status-label">Comissões a receber (manual + online):</span>
+                    <span class="status-label">Comissões pendentes a receber:</span>
                     <span class="status-value status-destaque" id="cambista-comissao-pendente">R$ --,--</span>
                 </div>
             </div>
@@ -82,13 +82,13 @@
             <h2>Resumo das vendas</h2>
             <p>Total vendido com comissão registrada: <strong id="total-vendido">R$ --,--</strong></p>
             <p>Comissão total gerada (manual + online): <strong id="total-comissao">R$ --,--</strong></p>
-            <p>Comissões já recebidas: <strong id="total-comissao-recebida">R$ --,--</strong></p><p id="limite-repasse"></p><p id="credito-legado" hidden></p>
-            <p>No acerto semanal, as comissões manuais e online pendentes são descontadas do valor a repassar. A baixa ocorre após a confirmação bancária. Comissões já recebidas não são descontadas novamente.</p>
+            <p>Comissões já recebidas ou retidas: <strong id="total-comissao-recebida">R$ --,--</strong></p><p id="limite-repasse"></p><p id="credito-legado" hidden></p>
+            <p>Nas vendas manuais, a comissão já fica com o cambista e o repasse é líquido. No acerto semanal, apenas as comissões ainda pendentes são descontadas. A baixa ocorre após a confirmação bancária. Comissões já recebidas não são descontadas novamente.</p>
             <p>Vendas antigas pelo modelo de créditos não são cobradas novamente nem geram comissão retroativa.</p>
         </section>
         <section class="card admin-section" id="venda">
             <h2>Registrar venda presencial</h2>
-            <p>Preencha os dados do cliente e a quantidade. A venda registra sua comissão e o valor que você deve repassar à administração. Sua comissão será descontada no acerto semanal com a administração.</p>
+            <p>Preencha os dados do cliente e a quantidade. A venda registra sua comissão e o valor que você deve repassar à administração. Sua comissão já fica com você; somente o restante entra no repasse à administração.</p>
             <form id="form-gerar-cartelas-cambista">
                 <div class="form-grupo-admin">
                     <label for="manual-nome">Nome do Jogador:</label>
@@ -156,8 +156,8 @@
 
         </main>
 
-    <script src="painel.js?v=acerto-semanal1"></script>
-    <script src="repasse-pix.js?v=acerto-semanal1"></script>
+    <script src="painel.js?v=comissao-retida2"></script>
+    <script src="repasse-pix.js?v=comissao-retida2"></script>
 </body>
 </html>
 
