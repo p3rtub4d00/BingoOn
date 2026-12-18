@@ -12,7 +12,7 @@ function fixture(status = 'pendente') {
     const Comissao = {
         async updateOne(filter, update) {
             updates++;
-            assert.deepEqual(filter, { _id: id, status_pagamento: 'pendente' });
+            assert.deepEqual(filter, { _id: id, status_pagamento: 'pendente', pix_repasse_id: { $exists: false } });
             assert.deepEqual(update, { $set: { status_pagamento: 'pago' } });
             if (doc?.status_pagamento !== 'pendente') return { modifiedCount: 0 };
             doc.status_pagamento = 'pago'; changes++; return { modifiedCount: 1 };

@@ -104,3 +104,4 @@ test('indisponibilidade do provedor e resultado de busca ambíguo não liberam n
  const f=fixture(),r=await f.gerar();f.settings.readFail=true;await assert.rejects(f.gestor.consultar(owner,r.id));assert.equal(f.mem.db.Cambista[owner].pendente_repasse_centavos,15000);
  const g=fixture();g.settings.lost=true;g.settings.ambiguous=true;await assert.rejects(g.gerar());assert.equal(g.orders.size,1);assert.equal(Object.keys(g.mem.db.Invoice).length,1);
 });
+module.exports={fixture,owner,ids};

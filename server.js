@@ -1568,7 +1568,11 @@ app.post('/cambista/gerar-cartelas', checkCambista, licencaMaster.protegerHttp, 
 // Repasse Pix usa a conta da instalação e valores calculados no servidor.
 const erroRepassePix=(res,e)=>res.status([400,403,404,409,503].includes(e.status)?e.status:503).json({success:false,message:e.status?e.message:'Não foi possível consultar o repasse. Atualize antes de tentar novamente.'});
 app.post('/cambista/repasses/pix',checkCambista,async(req,res)=>{
-    try {exigirOrigemPrestacao(req);res.json({success:true,cobranca:await gestorRepassePix.gerar(req.session.cambistaId,req.body?.comissaoIds,req.body?.email)});}
+    try {exigirOrigemPrestacao(req);res.json({success:true,cobranca:await gestorRepassePix.gerar(req.session.cambistaId,req.body?.comissaoIds,req.body?.email,req.body?.semana)});}
+    catch(e){erroRepassePix(res,e);}
+});
+app.get('/cambista/repasses/semanas',checkCambista,async(req,res)=>{
+    try {await garantirModeloBruto();res.json({success:true,semanas:await gestorRepassePix.semanas(req.session.cambistaId)});}
     catch(e){erroRepassePix(res,e);}
 });
 app.get('/cambista/repasses/pix',checkCambista,async(req,res)=>{
