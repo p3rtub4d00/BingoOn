@@ -77,7 +77,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (data.success) {
                 welcomeEl.textContent = `Bem-vindo, ${data.usuario}!`;
-                saldoEl.textContent = formatarBRL(data.repassePendente);
+                saldoEl.textContent = formatarBRL(Math.max(0, data.repassePendente - data.totalPendente));
                 chaveVendaPendente = 'venda-cambista-pendente:' + data.usuario;
                 const pendente = JSON.parse(localStorage.getItem(chaveVendaPendente) || 'null');
                 if (pendente) {
@@ -269,7 +269,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 // ==================================================
                 // Atualiza o total pendente (lendo data.totalPendente)
                 comissaoPendenteEl.textContent = formatarBRL(data.totalPendente);
-                saldoEl.textContent = formatarBRL(data.repassePendente);
+                saldoEl.textContent = formatarBRL(Math.max(0, data.repassePendente - data.totalPendente));
                 document.getElementById('total-vendido').textContent = formatarBRL(data.totalVendido);
                 document.getElementById('total-comissao').textContent = formatarBRL(data.totalComissao);
                 document.getElementById('total-comissao-recebida').textContent = formatarBRL(data.totalComissaoRecebida);
@@ -286,9 +286,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         // --- CORREÇÃO (Voltando para a lógica antiga do seu server) ---
                         // ==================================================
                         linha.innerHTML = `
-                            <td>${c.origem === 'manual' && c.status_repasse === 'pendente' && !c.pix_repasse_id
-                                ? `<input type="checkbox" data-repasse-id="${escapar(c.id || c._id)}" data-centavos="${Math.round(c.repasse * 100)}" aria-label="Selecionar repasse de ${escapar(c.nome_jogador)}">`
-                                : (c.pix_repasse_id && c.status_repasse === 'pendente' ? 'Pix aberto' : '—')}</td>
+                            <td>${c.pix_repasse_id && c.status_repasse === 'pendente' ? 'Pix aberto' : '—'}</td>
                             <td class="col-data">${escapar(c.data_formatada)}</td>
                             <td class="col-nome">${escapar(c.nome_jogador)}</td>
                             <td class="col-valor">${formatarBRL(c.valor_venda)}</td>
