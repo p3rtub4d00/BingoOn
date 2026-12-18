@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/imagens/pix-bingo-pwa-2026-192.png">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="/style.css?v=participante-topo1">
+  <link rel="stylesheet" href="/style.css?v=participante-ordem3">
   <script src="/menu-mobile.js" defer></script>
   <script src="/branding.js" defer></script>
 <link rel="stylesheet" href="/comprovante-premio.css?v=3">
@@ -40,25 +40,10 @@
       <button id="btn-instalar" class="btn-header-primary" type="button" style="display:none;"><i class="fa-solid fa-download"></i> Instalar</button>
     </div>
   </div>
-  <div class="participant-header-shortcut"><a href="#minhas-cartelas" id="atalho-premios"><i class="fa-solid fa-trophy" aria-hidden="true"></i> Ganhou? Consulte seu prêmio <span aria-hidden="true">→</span></a></div>
+  <div class="participant-header-shortcut"><a href="#minhas-cartelas" id="atalho-premios"><i class="fa-solid fa-trophy" aria-hidden="true"></i> Ganhou? Consulte seu prêmio! <span aria-hidden="true">→</span></a></div>
 </header>
 
 <main>
-  <div class="home-shell participant-entry">
-    <section id="minhas-cartelas" class="my-games-card">
-      <div class="my-games-head">
-        <span class="my-games-icon"><i class="fa-solid fa-ticket"></i></span>
-        <div><span class="section-eyebrow">ÁREA DO PARTICIPANTE</span><h2>Acesse suas cartelas</h2><p>Já comprou? Veja suas cartelas, entre na sala e consulte seus prêmios.</p></div>
-      </div>
-      <form id="form-recuperar-cartelas" class="lookup-form">
-        <p style="grid-column:1/-1">Informe o telefone com DDD usado na compra online ou com o cambista.</p>
-        <div class="phone-field"><i class="fa-brands fa-whatsapp"></i><input type="tel" id="modal-telefone-recuperar" placeholder="Seu telefone com DDD" aria-label="Telefone com DDD" autocomplete="tel" inputmode="tel" required></div>
-        <button type="submit" id="btn-recuperar-cartelas" class="btn-lookup primary">Ver cartelas</button>
-        <button type="button" id="btn-checar-premios" class="btn-lookup prize-lookup"><i class="fa-solid fa-trophy" aria-hidden="true"></i> Ver meus prêmios</button>
-      </form>
-      <p class="participant-help">Encontrou um prêmio? Abra a consulta e use “Solicitar meu prêmio pelo WhatsApp”. <a data-branding-whatsapp href="https://wa.me/5569999695779" target="_blank" rel="noopener noreferrer">Falar com a administração</a></p>
-    </section>
-  </div>
   <section class="hero-section" id="inicio">
     <div class="hero-inner">
       <div class="hero-copy">
@@ -209,6 +194,22 @@
         Comprar Cartela <small>(<span class="price-mirror">R$ ...</span>)</small>
       </button>
     </section>
+
+  <div class="participant-entry">
+    <section id="minhas-cartelas" class="my-games-card">
+      <div class="my-games-head">
+        <span class="my-games-icon"><i class="fa-solid fa-ticket"></i></span>
+        <div><span class="section-eyebrow">ÁREA DO PARTICIPANTE</span><h2>Acesse suas cartelas</h2><p>Já comprou? Veja suas cartelas, entre na sala e consulte seus prêmios.</p></div>
+      </div>
+      <form id="form-recuperar-cartelas" class="lookup-form">
+        <p style="grid-column:1/-1">Informe o telefone com DDD usado na compra online ou com o cambista.</p>
+        <div class="phone-field"><i class="fa-brands fa-whatsapp"></i><input type="tel" id="modal-telefone-recuperar" placeholder="Seu telefone com DDD" aria-label="Telefone com DDD" autocomplete="tel" inputmode="tel" required></div>
+        <button type="submit" id="btn-recuperar-cartelas" class="btn-lookup primary">Ver cartelas</button>
+        <button type="button" id="btn-checar-premios" class="btn-lookup prize-lookup"><i class="fa-solid fa-trophy" aria-hidden="true"></i> Ver meus prêmios</button>
+      </form>
+      <p class="participant-help">Encontrou um prêmio? Abra a consulta e use “Solicitar meu prêmio pelo WhatsApp”. <a data-branding-whatsapp href="https://wa.me/5569999695779" target="_blank" rel="noopener noreferrer">Falar com a administração</a></p>
+    </section>
+  </div>
 
     <section class="features-row">
       <article><i class="fa-brands fa-pix"></i><div><b>PIX Seguro</b><small>Pagamento rápido e protegido</small></div></article>
