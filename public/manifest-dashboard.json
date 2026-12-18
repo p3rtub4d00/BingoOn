@@ -1,6 +1,6 @@
 {
-  "name": "Pix do Bingo • Telão",
-  "short_name": "Pix Bingo TV",
+  "name": "BingoOn • Telão",
+  "short_name": "BingoOn TV",
   "start_url": "/dashboard.html",
   "scope": "/",
   "display": "standalone",

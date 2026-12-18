@@ -6,7 +6,7 @@
             const data = await response.json();
             if (!data || !data.success) return;
 
-            const nome = data.nome_bingo || 'Bingo do Pix';
+            const nome = data.nome_bingo || 'BingoOn';
             const telefone = String(data.telefone_contato || '').replace(/\D/g, '');
             const whatsappLink = data.whatsapp_link || (telefone ? `https://wa.me/55${telefone}` : '#');
             const telefoneFormatado = telefone.length === 11

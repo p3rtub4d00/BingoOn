@@ -799,7 +799,7 @@ app.post('/api/ads/create-payment', licencaMaster.protegerHttp, async (req, res)
         const { payment, contaId } = await clienteMP();
         const body = {
             transaction_amount: Number(plano.preco),
-            description: `Publicidade Pix do Bingo - ${plano.nome}`,
+            description: `Publicidade BingoOn - ${plano.nome}`,
             payment_method_id: 'pix',
             notification_url: `${process.env.BASE_URL}/webhook-mercadopago`,
             external_reference: `ad:${anuncio._id}`,
