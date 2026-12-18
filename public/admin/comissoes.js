@@ -81,7 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td class="col-valor">${formatarBRL(c.valor_comissao)} (${c.percentual ?? 30}%)</td><td>${c.origem === 'manual' ? 'Manual' : 'Online'}</td><td>${c.origem === 'manual' ? formatarBRL(c.repasse) : '—'}</td>
                 <td class="col-status">
                     <span class="status-pagamento ${statusClasse}">
-                        ${c.origem === 'manual' ? (c.status_pagamento === 'retida' ? 'Comissão recebida no modelo anterior' : 'Comissão ' + c.status_pagamento) + ' / repasse ' + c.status_repasse : c.status_pagamento}
+                        ${c.origem === 'manual' ? (c.status_pagamento === 'retida' ? 'Comissão manual já retida' : 'Comissão ' + c.status_pagamento) + ' / repasse ' + c.status_repasse : c.status_pagamento}
                         ${c.recebido_pagamento_id ? '<br>Pix: ' + String(c.recebido_pagamento_id).replace(/</g,'&lt;') : ''}
                     </span>
                 </td>

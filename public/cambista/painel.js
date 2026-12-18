@@ -291,7 +291,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <td class="col-nome">${escapar(c.nome_jogador)}</td>
                             <td class="col-valor">${formatarBRL(c.valor_venda)}</td>
                             <td class="col-valor" style="font-weight:bold; color:var(--color-pix-green);">${formatarBRL(c.valor_comissao)} (${c.percentual ?? 30}%)</td><td>${c.origem === 'manual' ? 'Manual' : 'Online'}</td><td>${c.origem === 'manual' ? formatarBRL(c.repasse) : '—'}</td>
-                            <td class="col-status"><span class="status-pagamento ${statusClasse}">${escapar(c.origem === 'manual' ? (c.status_pagamento === 'retida' ? 'Comissão recebida no modelo anterior' : 'Comissão ' + c.status_pagamento) + ' · repasse ' + c.status_repasse : c.status_pagamento)}${c.recebido_pagamento_id ? '<br>Pix: ' + escapar(c.recebido_pagamento_id) : ''}</span></td>
+                            <td class="col-status"><span class="status-pagamento ${statusClasse}">${escapar(c.origem === 'manual' ? (c.status_pagamento === 'retida' ? 'Comissão manual já retida' : 'Comissão ' + c.status_pagamento) + ' · repasse ' + c.status_repasse : c.status_pagamento)}${c.recebido_pagamento_id ? '<br>Pix: ' + escapar(c.recebido_pagamento_id) : ''}</span></td>
                         `;
                         // ==================================================
                         

@@ -159,7 +159,7 @@ const ComissaoSchema = new mongoose.Schema({
     valor_venda: Number,
     valor_comissao: Number,
     comissao_bp: Number, origem: String, repasse_centavos: Number, status_repasse: String,
-    repasse_anterior_centavos:Number, ajuste_repasse_centavos:Number, modelo_repasse:String, migrado_em:Date,
+    repasse_bruto_centavos:Number, repasse_anterior_centavos:Number, ajuste_repasse_centavos:Number, modelo_repasse:String, migrado_em:Date,
     pago_em:Date, pago_por:String, lote_pagamento_id:String,
     recebido_em: Date, recebido_por: String, pix_repasse_id: String, recebido_pagamento_id: String,
     status_pagamento: { type: String, default: 'pendente' },
@@ -304,9 +304,8 @@ async function clienteMP(registro) {
 }
 const RepassePix = criarModeloRepassePix(mongoose);
 const PagamentoComissoesCambista = comissoesCambista.criarModeloPagamentoComissoes(mongoose);
-let migracaoBruto;
 function garantirModeloBruto() {
-    return migracaoBruto||(migracaoBruto=comissoesCambista.migrarRepassesParaBruto({mongoose,Comissao,Cambista}).catch(e=>{migracaoBruto=null;throw e;}));
+    return comissoesCambista.migrarRepassesParaLiquido({mongoose,Comissao,Cambista,Venda});
 }
 const gestorRepassePix = criarGestorRepassePix({mongoose,Invoice:RepassePix,Comissao,Cambista,gestorMP,origin:process.env.BASE_URL});
 const MERCADOPAGO_WEBHOOK_SECRET = [process.env.MERCADOPAGO_WEBHOOK_SECRET, process.env.MERCADOPAGO_OAUTH_WEBHOOK_SECRET].filter(Boolean);
@@ -1443,6 +1442,7 @@ app.post('/admin/api/comissoes/pagar-lote',checkAdmin,async(req,res)=>{
 });
 app.get('/admin/api/comissoes', checkAdmin, async (req, res) => {
     try {
+    await garantirModeloBruto();
     const paginaPedida = lerPagina(req.query);
     const [resumo] = await Comissao.aggregate([
         { $group: { _id: null, totalRegistros: { $sum: 1 }, totalRepasse: {$sum:{$cond:[{$eq:['$status_repasse','pendente']},'$repasse_centavos',0]}}, totalPendente: {
@@ -1588,6 +1588,8 @@ app.post('/admin/api/cambistas/cancelar-pix-repasse',checkAdmin,async(req,res)=>
     catch(e){erroRepassePix(res,e);}
 });
 app.get('/cambista/minhas-comissoes', checkCambista, async (req, res) => {
+    try {
+    await garantirModeloBruto();
     const comissoes = await Comissao.find({ cambista_id: req.session.cambistaId })
         .populate('venda_id', 'nome_jogador sorteio_id quantidade_cartelas')
         .sort({ timestamp: -1 });
@@ -1608,7 +1610,8 @@ app.get('/cambista/minhas-comissoes', checkCambista, async (req, res) => {
         totalVendido:comissoes.reduce((n,c)=>n+(c.valor_venda||0),0),
         totalComissao:comissoes.reduce((n,c)=>n+(c.valor_comissao||0),0),
         totalComissaoRecebida:comissoes.filter(c=>['pago','retida'].includes(c.status_pagamento)).reduce((n,c)=>n+(c.valor_comissao||0),0),
-        repassePendente:(req.cambista.pendente_repasse_centavos||0)/100});
+        repassePendente:((await Cambista.findById(req.session.cambistaId)).pendente_repasse_centavos||0)/100});
+    }catch(e){res.status(503).json({success:false,message:'Não foi possível consultar as comissões. Atualize o painel.'});}
 });
 
 
