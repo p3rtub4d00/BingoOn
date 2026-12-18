@@ -550,7 +550,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 `;
             });
         } else {
-            htmlInterno += `<p>Nenhuma cartela encontrada. Para compras manuais, confira o telefone com DDD informado na compra. Para compras digitais feitas em outro aparelho, use “Recuperar acesso neste aparelho”.</p>`;
+            htmlInterno += `<p>Nenhuma cartela encontrada. Para compras manuais, confira o telefone com DDD informado na compra. Para compras digitais, use o aparelho em que comprou ou fale com a administração.</p>`;
         }
 
         htmlInterno += `
@@ -577,6 +577,19 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    document.getElementById('atalho-premios')?.addEventListener('click', () => {
+        document.getElementById('minhas-cartelas').scrollIntoView({behavior:'smooth',block:'start'});
+        inputTelefoneRecuperar.focus({preventScroll:true});
+    });
+    const telefoneSalvo=sessionStorage.getItem('bingo_usuario_telefone');
+    if(inputTelefoneRecuperar&&!inputTelefoneRecuperar.value&&/^\d{10,11}$/.test(telefoneSalvo||''))inputTelefoneRecuperar.value=telefoneSalvo;
+    function linkResgate(premio){
+        const suporte=document.querySelector('[data-branding-whatsapp]');
+        const destino=new URL(suporte?.href||'https://wa.me/5569999695779');
+        if(destino.protocol!=='https:'||!['wa.me','api.whatsapp.com'].includes(destino.hostname))return 'https://wa.me/5569999695779';
+        destino.searchParams.set('text',`Olá! Quero solicitar o recebimento do meu prêmio de ${premio.premio}, sorteio #${premio.sorteio_id}. Nome: ${premio.nome}.`);
+        return destino.href;
+    }
     let modalPremios = null; 
     
     function criarModalPremios(premios) {
@@ -610,6 +623,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <span class="sorteio-telefone">Telefone: ${escaparDado(premio.telefone || 'Não registrado')}</span>
                             <span class="sorteio-data">Data: ${escaparDado(premio.data_formatada)}</span>
                             ${premio.status_pagamento === 'Pago' ? '<p class="premio-pago-aviso" role="status">✓ Prêmio pago — confirmado pela administração. Este prêmio já foi quitado.</p>' : '<p class="premio-pendente-aviso">Pagamento pendente. Envie o comprovante à administração para solicitar o recebimento.</p>'}
+                            ${premio.status_pagamento === 'Pendente' ? `<a class="premio-resgatar" href="${escaparDado(linkResgate(premio))}" target="_blank" rel="noopener noreferrer">Solicitar meu prêmio pelo WhatsApp</a>` : ''}
                             ${`<div class="comprovante-acoes">
                                 <button class="comprovante-btn comprovante-baixar" type="button" data-comprovante="baixar" data-premio="${indice}"><span aria-hidden="true">↓</span> Baixar PDF</button>
                                 <button class="comprovante-btn comprovante-imprimir" type="button" data-comprovante="imprimir" data-premio="${indice}">Imprimir comprovante</button>
@@ -635,7 +649,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // ==========================================================
 
         } else {
-            htmlInterno += `<p>Nenhum prêmio encontrado.</p>`;
+            htmlInterno += `<p>Nenhum prêmio encontrado para este acesso. Confira o telefone com DDD. Se a compra online foi feita em outro aparelho, consulte naquele aparelho ou fale com a administração.</p>`;
         }
 
         htmlInterno += `
@@ -718,7 +732,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } finally {
                 btnRecuperar.disabled = false;
                 if (btnChecarPremios) btnChecarPremios.disabled = false;
-                btnRecuperar.textContent = 'Ver Minhas Compras';
+                btnRecuperar.textContent = 'Ver cartelas';
             }
         });
 
@@ -728,29 +742,22 @@ document.addEventListener('DOMContentLoaded', () => {
     
     if (btnChecarPremios && inputTelefoneRecuperar && btnRecuperar && socket) {
         
-        btnChecarPremios.addEventListener('click', () => {
-            const telefone = inputTelefoneRecuperar.value.trim();
-            
-            if (!/^\d{10,11}$/.test(telefone.replace(/\D/g,''))) {
-                alert("Telefone inválido. Digite apenas números, incluindo o DDD (Ex: 69999658548).");
-                return;
-            }
-
-            if (btnRecuperar) btnRecuperar.disabled = true;
+        btnChecarPremios.addEventListener('click', async () => {
+            const telefone = inputTelefoneRecuperar.value.replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');
+            if (!/^\d{10,11}$/.test(telefone)) { inputTelefoneRecuperar.focus(); inputTelefoneRecuperar.reportValidity(); alert('Informe seu telefone com DDD para consultar os prêmios.'); return; }
+            btnRecuperar.disabled = true;
             btnChecarPremios.disabled = true;
-            btnChecarPremios.textContent = 'Verificando...';
-
-            socket.emit('checarMeusPremios', { telefone }, (data) => {
-                if (btnRecuperar) btnRecuperar.disabled = false;
-                btnChecarPremios.disabled = false;
-                btnChecarPremios.textContent = 'Verificar Prêmios';
-
-                if (data.success) {
-                    criarModalPremios(data.premios);
-                } else {
-                    alert(data.message || 'Nenhum prêmio encontrado para este telefone.');
-                }
-            });
+            btnChecarPremios.textContent = 'Consultando prêmios...';
+            try {
+                sessionStorage.setItem('bingo_usuario_telefone', telefone);
+                const data = await new Promise((resolve,reject) => {
+                    const timer=setTimeout(()=>reject(Error('A consulta demorou. Tente novamente.')),15000);
+                    socket.emit('checarMeusPremios',{telefone},resposta=>{clearTimeout(timer);resolve(resposta);});
+                });
+                if(!data?.success&&data?.message)throw Error(data.message);
+                criarModalPremios(data?.premios||[]);
+            } catch(error) { alert(error.message); }
+            finally { btnRecuperar.disabled=false;btnChecarPremios.disabled=false;btnChecarPremios.textContent='Ver meus prêmios'; }
         });
     }
     

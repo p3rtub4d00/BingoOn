@@ -48,20 +48,11 @@ test('browser mantém uma chave privada e envia em todos os eventos protegidos',
     socket.emit('eventoPublico', { a: 1 }); assert.equal(sent.at(-1)[1].acessoToken, undefined);
 });
 
-test('recuperação só é autorizada por rota administrativa e concede o telefone do pedido salvo', async () => {
-    const a = source.indexOf("app.post('/admin/api/acessos/:id/autorizar'");
-    let handler, updates = [], estado;
-    const auth = () => {};
-    const item = { _id: id, telefone: '69999999999', token_hash: hashAcesso(token), estado: 'solicitado', expira_em: new Date(Date.now()+60000) };
-    const scope = { app: { post(url, guard, fn) { assert.equal(guard, auth); handler = fn; } }, checkAdmin: auth, filtroTelefone,
-        SolicitacaoAcesso: { findById: async () => item, updateOne: async (q, op) => { estado = op.$set.estado; } },
-        Venda: { updateMany: async (q, op) => updates.push({ q, op }) } };
-    vm.runInNewContext(source.slice(a, source.indexOf('\n});', a)+5), scope);
-    const res = { code: 200, status(n) { this.code=n; return this; }, json(data) { this.data=data; } };
-    await handler({ params: { id }, body: { telefone: '11999999999', token_hash: 'adulterado' } }, res);
-    assert.equal(res.code, 200); assert.equal(estado, 'aprovado');
-    assert.ok(updates[0].q.telefone.test('(69) 99999-9999'));
-    assert.equal(updates[0].op.$addToSet.acessos_hashes, hashAcesso(token));
-    item.expira_em = new Date(0); updates=[];
-    await handler({ params: { id } }, res); assert.equal(res.code, 404); assert.equal(updates.length,0);
+test('recuperação por autorização administrativa foi removida, sem remover chaves privadas',()=>{
+    assert.ok(!source.includes("app.post('/api/acesso/solicitar'"));
+    assert.ok(!source.includes("app.get('/admin/api/acessos'"));
+    assert.ok(!source.includes("app.post('/admin/api/acessos/:id/autorizar'"));
+    const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
+    assert.ok(!html.includes('btn-solicitar-acesso'));
+    assert.ok(source.includes('podeAcessarVenda'));
 });

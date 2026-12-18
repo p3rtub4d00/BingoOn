@@ -29,7 +29,7 @@ const { confirmarComissaoPaga } = require('./lib/confirmar-comissao-paga');
 const { lerPagina, paginacaoAdmin } = require('./lib/paginacao-admin');
 const { filtroBuscaVendas } = require('./lib/busca-vendas');
 const { consultarCartelasManuais } = require('./lib/consultar-cartelas-manuais');
-const { hashAcesso, podeAcessarVenda, filtroAcesso, telefoneAcesso, filtroTelefone } = require('./lib/acesso-cartelas');
+const { hashAcesso, podeAcessarVenda, filtroAcesso, telefoneAcesso, filtroTelefone, vincularPresenciaisPorTelefone } = require('./lib/acesso-cartelas');
 const { codigoManual, vincularManual } = require('./lib/acesso-manual');
 const { segredoSessao, prepararAdmin, prepararCambista } = require('./lib/credenciais-seguras');
 const { criarLimiteAcesso } = require('./lib/limite-acesso');
@@ -203,11 +203,6 @@ const PagamentoPendente = mongoose.model('PagamentoPendente', PagamentoPendenteS
 const LimiteAcesso = mongoose.model('LimiteAcesso', new mongoose.Schema({
     _id: String, total: Number, expira_em: { type: Date, expires: 0 }
 }), 'pix_bingo_limites_acesso');
-const SolicitacaoAcesso = mongoose.model('SolicitacaoAcesso', new mongoose.Schema({
-    telefone: String, token_hash: String, estado: String,
-    expira_em: { type: Date, expires: 0 }, criado_em: { type: Date, default: Date.now }
-}), 'pix_bingo_recuperacoes');
-
 // Planos de publicidade
 const AdPlanSchema = new mongoose.Schema({
     nome: { type: String, required: true },
@@ -288,8 +283,6 @@ const gestorEspeciais = criarGestorEspeciais({ Especial, Venda, PagamentoPendent
 const app = express();
 app.set('trust proxy', 1);
 const limitarLogin = criarLimiteAcesso({ Model: LimiteAcesso, namespace: 'login', obterConta: req => req.body?.usuario });
-const limitarRecuperacao = criarLimiteAcesso({ Model: LimiteAcesso, namespace: 'recuperacao',
-    obterConta: req => req.body?.telefone, maxIP: 20, maxConta: 3, janelaMs: 60 * 60 * 1000 });
 const limitarCodigoManual = criarLimiteAcesso({ Model: LimiteAcesso, namespace: 'codigo-manual',
     obterConta: req => String(req.body?.telefone || '').replace(/\D/g, '').slice(-11) });
 const server = http.createServer(app);
@@ -677,7 +670,7 @@ function lerCartelasDaVenda(venda) {
 // Evita depender exclusivamente de uma resposta Socket.IO para carregar as cartelas.
 app.get('/api/minhas-cartelas/:vendaId', async (req, res) => {
     try {
-        if (!hashAcesso(req.headers['x-bingo-acesso'])) return res.status(403).json({ success: false, message: 'Recupere o acesso às cartelas neste aparelho.' });
+        if (!hashAcesso(req.headers['x-bingo-acesso'])) return res.status(403).json({ success: false, message: 'Atualize a página ou entre em contato com a administração.' });
         const { vendaId } = req.params;
         if (!mongoose.isValidObjectId(vendaId)) {
             return res.status(400).json({ success: false, message: 'ID da venda inválido.' });
@@ -685,7 +678,7 @@ app.get('/api/minhas-cartelas/:vendaId', async (req, res) => {
 
         const venda = await Venda.findById(vendaId).lean();
         if (!podeAcessarVenda(venda, req.headers['x-bingo-acesso'])) {
-            return res.status(403).json({ success: false, message: 'Compra não autorizada neste aparelho. Solicite recuperação de acesso.' });
+            return res.status(403).json({ success: false, message: 'Compra não autorizada neste aparelho. Entre em contato com a administração.' });
         }
 
         const cartelas = lerCartelasDaVenda(venda);
@@ -1125,37 +1118,10 @@ registrarRotasMercadoPago({ app, checkAdmin, gestor: gestorMP });
 app.post('/api/acesso/manual', limitarCodigoManual, async (req, res) => {
     try {
         if (await vincularManual(Venda, req.body, numeroDoSorteio)) return res.json({ success: true });
-        res.status(400).json({ success: false, message: 'Confira o telefone e o código da compra recente. Se já usou o código em outro aparelho, solicite a recuperação de acesso.' });
+        res.status(400).json({ success: false, message: 'Confira o telefone e o código da compra recente. Se precisar de ajuda, entre em contato com a administração.' });
     } catch (error) {
         res.status(error.status === 400 ? 400 : 503).json({ success: false, message: 'Não foi possível vincular a venda manual. Confira o telefone e tente novamente.' });
     }
-});
-
-app.post('/api/acesso/solicitar', limitarRecuperacao, async (req, res) => {
-    try {
-        const token_hash = hashAcesso(req.body?.acessoToken), telefone = telefoneAcesso(req.body?.telefone);
-        if (!token_hash) return res.status(400).json({ success: false, message: 'Atualize a página para solicitar acesso.' });
-        const id = crypto.createHash('sha256').update(token_hash + ':' + telefone).digest('hex').slice(0, 24);
-        await SolicitacaoAcesso.findByIdAndUpdate(id, { $set: { telefone, token_hash, estado: 'solicitado',
-            expira_em: new Date(Date.now() + 24 * 60 * 60 * 1000) } }, { upsert: true });
-        res.json({ success: true, codigo: id });
-    } catch (error) { res.status(error.status === 400 ? 400 : 503).json({ success: false, message: 'Não foi possível solicitar acesso. Confira o telefone e tente novamente.' }); }
-});
-app.get('/admin/api/acessos', checkAdmin, async (req, res) => {
-    try {
-        const itens = await SolicitacaoAcesso.find({ estado: 'solicitado', expira_em: { $gt: new Date() } }).sort({ criado_em: -1 }).limit(100);
-        res.json({ success: true, solicitacoes: itens.map(x => ({ id: String(x._id), telefone: x.telefone })) });
-    } catch { res.status(503).json({ success: false, message: 'Falha ao consultar solicitações.' }); }
-});
-app.post('/admin/api/acessos/:id/autorizar', checkAdmin, async (req, res) => {
-    try {
-        if (!/^[a-f0-9]{24}$/i.test(req.params.id)) return res.status(400).json({ success: false, message: 'Solicitação inválida.' });
-        const item = await SolicitacaoAcesso.findById(req.params.id);
-        if (!item || item.estado !== 'solicitado' || new Date(item.expira_em) <= new Date()) return res.status(404).json({ success: false, message: 'Solicitação ausente ou expirada.' });
-        await Venda.updateMany({ telefone: filtroTelefone(item.telefone) }, { $addToSet: { acessos_hashes: item.token_hash } });
-        await SolicitacaoAcesso.updateOne({ _id: item._id }, { $set: { estado: 'aprovado' } });
-        res.json({ success: true });
-    } catch { res.status(503).json({ success: false, message: 'Falha ao autorizar acesso.' }); }
 });
 
 app.get('/admin/api/programacao-premios', checkAdmin, async (req,res) => {
@@ -2304,17 +2270,12 @@ io.on('connection', async (socket) => {
         try {
         const privado = filtroAcesso(data?.acessoToken);
         const telefone = telefoneAcesso(data?.telefone);
-        const token_hash = hashAcesso(data.acessoToken);
-        // Cartelas manuais podem ser acompanhadas apenas com o telefone cadastrado.
-        // O vínculo por aparelho continua sendo exigido nas rotas da sala.
-        await Venda.updateMany({ telefone: filtroTelefone(telefone), tipo_venda: 'Manual',
-            tipo_sorteio: 'regular', acessos_hashes: { $ne: token_hash } },
-            { $addToSet: { acessos_hashes: token_hash } });
+        await vincularPresenciaisPorTelefone(Venda,telefone,data.acessoToken);
         const vendas = await Venda.find({ 
             telefone: filtroTelefone(telefone),
             $and: [privado],
             $or: [
-                { tipo_venda: 'Manual', tipo_sorteio: 'regular' },
+                { tipo_venda: { $in: ['Manual','Cambista'] }, tipo_sorteio: 'regular' },
                 { tipo_sorteio: 'especial_agendado' },
                 { tipo_sorteio: 'regular', sorteio_id: { $gte: numeroDoSorteio - 5 } },
                 { tipo_sorteio: 'regular', sorteio_id: -1 }
@@ -2337,7 +2298,7 @@ io.on('connection', async (socket) => {
         
         const proximo = (estadoJogo==="ESPERANDO" && !sorteioEspecialEmAndamento) ? numeroDoSorteio : numeroDoSorteio+1;
         cb({ success: true, vendas: formatadas, proximoSorteioId: proximo });
-        } catch (error) { cb({ success: false, message: 'Não foi possível consultar suas compras. Recupere o acesso neste aparelho.' }); }
+        } catch (error) { cb({ success: false, message: 'Não foi possível consultar suas compras. Atualize a página e confira o telefone informado.' }); }
     });
     
     // Apenas o titular com acesso à venda pode registrar a emissão do comprovante.
@@ -2362,13 +2323,14 @@ io.on('connection', async (socket) => {
     socket.on('checarMeusPremios', async (data, cb) => {
         try {
         const telefone = telefoneAcesso(data?.telefone), privado = filtroAcesso(data?.acessoToken);
+        await vincularPresenciaisPorTelefone(Venda,telefone,data.acessoToken);
         const vendas = await Venda.find({ telefone: filtroTelefone(telefone), ...privado }).select('cartelas_json');
         const ids = vendas.flatMap(v => lerCartelasDaVenda(v).map(c => String(c.c_id)));
         const p = await Vencedor.find({ telefone: filtroTelefone(telefone), cartela_id: { $in: ids }, status_pagamento: { $in: ['Pendente','Pago'] } }).sort({ timestamp: -1 });
         const formatados = p.map(x => ({...x.toObject(), ...validacaoComprovante.dados(x), data_formatada: formatarDataBR(x.timestamp)}));
         if(formatados.length > 0) cb({ success: true, premios: formatados });
         else cb({ success: false });
-        } catch (error) { cb({ success: false, message: 'Não foi possível consultar seus prêmios. Recupere o acesso neste aparelho.' }); }
+        } catch (error) { cb({ success: false, message: 'Não foi possível consultar seus prêmios. Atualize a página e confira o telefone informado.' }); }
     });
     
     socket.on('buscarMinhasCartelas', async (data = {}) => {

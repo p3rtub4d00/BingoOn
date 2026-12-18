@@ -823,3 +823,43 @@ body.home-premium{font-family:'Inter',sans-serif;background:#f5f7f9;color:#13223
 .mobile-nav-action{display:none}
 .home-menu-toggle:focus-visible{outline:2px solid #25d97f;outline-offset:3px}
 @media(max-width:900px){.home-menu-ready .home-menu-toggle{display:inline-flex}.home-premium .site-header-inner{gap:10px}.home-premium .main-nav{gap:4px}.home-premium .main-nav a{padding:12px 14px}}
+
+/* Returning participants can access their purchases before the sales sections. */
+.home-premium .participant-entry{padding-top:20px;padding-bottom:20px}
+.home-premium .participant-entry .my-games-card{border:1px solid #cbe8dc;border-left:5px solid #149f68;box-shadow:0 8px 24px #123b2910;scroll-margin-top:100px}
+.home-premium .participant-entry .my-games-icon{flex-shrink:0;background:#dcf7e9;color:#087d4d}
+.home-premium .participant-entry h2{font-size:1.4rem;line-height:1.25;margin:4px 0;color:#102c3d}
+.home-premium .participant-entry .lookup-form{grid-template-columns:minmax(0,1fr) auto;align-items:stretch}
+.home-premium .participant-entry .lookup-form>p{margin:0;font-size:.8rem;color:#52697a}
+.home-premium .participant-entry .phone-field{min-width:0}
+.home-premium .participant-entry .btn-lookup{min-height:46px;padding:12px 18px;white-space:normal}
+.home-premium .participant-entry .btn-lookup.primary{background:#107f53;border-color:#107f53;font-size:.85rem}
+.home-premium .participant-entry .btn-lookup.primary:hover{background:#09643f}
+.home-premium .participant-entry :is(input,button):focus-visible{outline:3px solid #149f68;outline-offset:3px}
+@media(max-width:600px){
+ .home-premium .participant-entry{padding:14px 12px}
+ .home-premium .participant-entry .my-games-card{padding:18px 14px}
+ .home-premium .participant-entry .my-games-head{gap:10px;align-items:flex-start}
+ .home-premium .participant-entry h2{font-size:1.18rem}
+ .home-premium .participant-entry .my-games-head p{line-height:1.5}
+ .home-premium .participant-entry .phone-field,.home-premium .participant-entry .btn-lookup.primary{grid-column:1/-1}
+ .home-premium .participant-entry .lookup-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .home-premium .participant-entry .btn-lookup{padding:10px 8px;font-size:.72rem}
+}
+
+.home-premium .participant-header-shortcut{padding:0 20px 12px;text-align:center}
+.home-premium .participant-header-shortcut a{display:flex;align-items:center;justify-content:center;gap:10px;max-width:1080px;min-height:46px;margin:auto;padding:12px 16px;background:#ffd465;color:#2d250e;border-radius:10px;font-weight:800;text-decoration:none;font-size:.9rem}
+.home-premium .participant-header-shortcut a:hover{background:#ffe298}
+.home-premium .participant-entry .lookup-form{grid-template-columns:minmax(0,1fr) auto auto}
+.home-premium .participant-entry .prize-lookup{min-height:50px;font-size:.9rem;font-weight:900;background:#ffd465;color:#352800;border:1px solid #e0ac30}
+.home-premium .participant-entry .prize-lookup:hover{background:#ffe298}
+.home-premium .participant-entry .my-games-card{scroll-margin-top:170px}
+.premio-resgatar{display:flex;align-items:center;justify-content:center;min-height:48px;padding:12px 16px;margin:12px 0;background:#087b4e;color:white;border-radius:10px;text-decoration:none;font-weight:800;text-align:center}
+@media(max-width:600px){
+ .home-premium .participant-header-shortcut{padding:0 12px 10px}
+ .home-premium .participant-header-shortcut a{font-size:.83rem}
+ .home-premium .participant-entry .lookup-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .home-premium .participant-entry .btn-lookup.primary,.home-premium .participant-entry .prize-lookup{grid-column:auto;min-height:54px;font-size:.85rem}
+}
+
+.participant-help{margin:14px 0 0;font-size:.8rem;line-height:1.6;color:#52697a}.participant-help a{font-weight:800;color:#087b4e}
