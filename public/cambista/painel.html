@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="/admin/admin.css?v=20261217">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/admin/layout.css?v=20261217">
-    <link rel="stylesheet" href="/cambista/painel.css?v=20261217">
+    <link rel="stylesheet" href="/cambista/painel.css?v=cambista-qr1">
     <script src="/admin/layout.js?v=20261217" defer></script>
 <script src="/license-guard.js" defer></script></head>
 <body class="admin-panel-body cambista-panel-body">
@@ -43,6 +43,15 @@
             <div class="form-grupo-admin link-afiliado-wrapper">
                 <input type="text" id="cambista-link" aria-label="Seu link de afiliado" value="Carregando seu link..." readonly>
                 <button id="btn-copiar-link" class="btn-comprar btn-comprar-azul">Copiar</button>
+                <button type="button" id="btn-vender-qr" class="btn-comprar btn-comprar-azul" aria-expanded="false" aria-controls="venda-qr" disabled>Vender por QR Code</button>
+            </div>
+            <div id="venda-qr" class="venda-qr" hidden>
+                <h3>Escaneie para comprar suas cartelas</h3>
+                <p>Abra a câmera do seu celular e aponte para o QR Code.</p>
+                <img id="cambista-qr" width="320" height="320" alt="QR Code para comprar cartelas com este cambista" referrerpolicy="no-referrer" hidden>
+                <p id="cambista-qr-status" role="status"></p>
+                <p>Escolha suas cartelas e pague pelo seu celular. A compra será vinculada a este cambista.</p>
+                <button type="button" id="btn-fechar-qr" class="btn-comprar btn-comprar-azul">Fechar QR Code</button>
             </div>
         </section>
 
@@ -114,7 +123,7 @@
 
         </main>
 
-    <script src="painel.js?v=manual2"></script>
+    <script src="painel.js?v=cambista-qr1"></script>
 </body>
 </html>
 

@@ -20,6 +20,29 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnCopiarLink = document.getElementById('btn-copiar-link');
     const tabelaComissoesCorpo = document.getElementById('tabela-comissoes-corpo');
 
+    const btnVenderQr = document.getElementById('btn-vender-qr');
+    const vendaQr = document.getElementById('venda-qr');
+    const qrImagem = document.getElementById('cambista-qr');
+    const qrStatus = document.getElementById('cambista-qr-status');
+    let linkCompra = '';
+    function fecharQr() {
+        vendaQr.hidden = true;
+        btnVenderQr.setAttribute('aria-expanded', 'false');
+        btnVenderQr.focus();
+    }
+    document.getElementById('btn-fechar-qr').addEventListener('click', fecharQr);
+    btnVenderQr.addEventListener('click', () => {
+        if (!linkCompra) return;
+        vendaQr.hidden = false;
+        btnVenderQr.setAttribute('aria-expanded', 'true');
+        qrImagem.hidden = true;
+        qrStatus.textContent = 'Carregando QR Code...';
+        qrImagem.onload = () => { qrImagem.hidden = false; qrStatus.textContent = ''; };
+        qrImagem.onerror = () => { qrImagem.hidden = true; qrStatus.textContent = 'Não foi possível carregar o QR Code. Tente novamente ou compartilhe seu link de compra.'; };
+        qrImagem.src = 'https://api.qrserver.com/v1/create-qr-code/?size=640x640&margin=24&data=' + encodeURIComponent(linkCompra);
+        vendaQr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+
     let precoPorCartela = 5.00; // Valor padrão, será atualizado
 
     // Função para formatar BRL
@@ -60,7 +83,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Lógica para exibir o link de afiliado
                 if (linkAfiliadoInput) {
                     // Monta o link de afiliado
-                    linkAfiliadoInput.value = window.location.origin + '/index.html?ref=' + data.usuario;
+                    const urlCompra = new URL('/index.html', window.location.origin);
+                    urlCompra.searchParams.set('ref', data.usuario);
+                    linkCompra = urlCompra.href;
+                    linkAfiliadoInput.value = linkCompra;
+                    btnVenderQr.disabled = !data.usuario;
                 }
 
             } else {
