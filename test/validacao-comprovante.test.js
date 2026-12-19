@@ -5,3 +5,16 @@ test('the same QR reads the current paid status and protects personal data for v
 test('virtual prizes and missing validation configuration do not generate legitimate receipts',async()=>{const s=setup();assert.deepEqual(s.g.dados({...s.row,status_pagamento:'Virtual'}),{});const missing=criarValidacaoComprovante({origin:'https://bingoon.test',secret:'short',Vencedor:{}});assert.deepEqual(missing.dados(s.row),{});assert.equal((await missing.consultar(id,'a'.repeat(64))).status,503);});
 test('validation is read-only, uncached and available before a license block',async()=>{const s=setup(),app=express();s.g.registrar({app,path,root:path.join(__dirname,'../public'),limitar:(_,__,next)=>next()});app.use((_,res)=>res.sendStatus(403));const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));const base='http://127.0.0.1:'+server.address().port,route=s.parts.slice(2).join('/');try{const r=await fetch(base+'/api/comprovantes/'+route);assert.equal(r.status,200);assert.match(r.headers.get('cache-control'),/no-store/);assert.equal(r.headers.get('referrer-policy'),'no-referrer');assert.equal((await fetch(base+'/validar-premio/'+route)).status,200);assert.equal((await fetch(base+'/api/comprovantes/'+route,{method:'POST'})).status,403);assert.equal(s.row.status_pagamento,'Pendente');}finally{await new Promise(r=>server.close(r));}});
 test('PDF includes vector QR and a clickable signed URL with a consistent xref',()=>{const s=setup(),context={URL};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/comprovante-premio.js'),'utf8'),context);const bytes=context.BingoComprovante.pdf({...s.row,...s.data,data_formatada:'17/12/2026 08:00'}),pdf=Buffer.from(bytes).toString('latin1');assert.ok(pdf.includes('/Subtype /Link'));assert.ok(pdf.includes(s.data.validacao_url));const xref=Number(pdf.match(/startxref\n(\d+)/)[1]);assert.equal(pdf.slice(xref,xref+4),'xref');fs.writeFileSync('/tmp/comprovante-validacao-teste.pdf',Buffer.from(bytes));});
+
+test('revogação de sessão impede exibir dados pessoais completos no comprovante',async()=>{
+ const s=setup(),app=express();let version='v1';
+ const {sessaoValida}=require('../lib/senha-admin');
+ const Admin={findOne:async()=>({seguranca_versao:version})};
+ app.use((req,res,next)=>{req.session={isAdmin:true,usuario:'admin',seguranca_versao:'v1'};next();});
+ s.g.registrar({app,path,root:path.join(__dirname,'../public'),limitar:(_,__,next)=>next(),verificarAdmin:req=>sessaoValida(Admin,req.session)});
+ const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
+ try{const url='http://127.0.0.1:'+server.address().port+'/api/comprovantes/'+s.parts.slice(2).join('/');
+ const first=await (await fetch(url)).json();assert.equal(first.premio.dadosCompletos,true);
+ version='v2';const revoked=await(await fetch(url)).json();assert.equal(revoked.premio.dadosCompletos,false);
+ }finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
+});

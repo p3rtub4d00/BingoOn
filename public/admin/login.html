@@ -20,8 +20,19 @@
       <div class="form-grupo"><label for="senha">Senha</label><input type="password" id="senha" name="senha" required></div>
       <button type="submit" class="btn-comprar btn-destaque">Entrar no painel</button>
     </form>
+    <details>
+      <summary>Esqueci minha senha</summary>
+      <p>Solicite um código de uso único ao responsável pelo Bingo Master.</p>
+      <form id="form-recuperacao-admin">
+        <div class="form-grupo"><label for="codigo-reset">Código do Master</label><input id="codigo-reset" name="codigo" type="password" maxlength="64" autocomplete="one-time-code" required></div>
+        <div class="form-grupo"><label for="reset-nova">Nova senha (mínimo 15 caracteres)</label><input id="reset-nova" name="nova" type="password" autocomplete="new-password" minlength="15" maxlength="72" required></div>
+        <div class="form-grupo"><label for="reset-conf">Confirme a nova senha</label><input id="reset-conf" name="confirmacao" type="password" autocomplete="new-password" minlength="15" maxlength="72" required></div>
+        <button class="btn-comprar btn-destaque">Redefinir senha</button>
+      </form><p id="mensagem-recuperacao-admin" role="status"></p>
+    </details>
     <p id="login-error" class="error-message" style="display:none;">Usuário ou senha inválidos.</p>
   </div>
   <script src="login.js"></script>
+<script src="/admin/senha-admin.js?v=1" defer></script>
 </body>
 </html>

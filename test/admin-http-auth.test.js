@@ -4,11 +4,11 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname,'..','server.js'),'utf8');
-const start=source.indexOf('function checkAdmin(');
+const start=source.indexOf('async function checkAdmin(');
 const end=source.indexOf("\napp.get(",start);
 assert.ok(start>=0&&end>start);
-const ctx={};vm.runInNewContext(source.slice(start,end),ctx);
-function request(patch={}) {
+const ctx={Admin:{},sessaoValida:async(_Admin,s)=>s?.isAdmin===true};vm.runInNewContext(source.slice(start,end),ctx);
+async function request(patch={}) {
     const req={method:'GET',path:'/admin/premios-e-preco',headers:{},session:{},...patch};
     const result={next:0,status:null,body:null,redirect:null};
     const res={
@@ -16,54 +16,54 @@ function request(patch={}) {
         json:body=>{result.body=body;},
         redirect:url=>{result.redirect=url;}
     };
-    assert.doesNotThrow(()=>ctx.checkAdmin(req,res,()=>{result.next++;}));
+    await ctx.checkAdmin(req,res,()=>{result.next++;});
     return result;
 }
-test('sessão administrativa válida passa uma única vez sem responder',()=>{
-    const r=request({session:{isAdmin:true},headers:undefined});
+test('sessão administrativa válida passa uma única vez sem responder',async()=>{
+    const r=await request({session:{isAdmin:true},headers:undefined});
     assert.equal(r.next,1);assert.equal(r.body,null);assert.equal(r.redirect,null);
 });
-test('navegação sem Accept nem sessão encaminha ao login sem erro',()=>{
+test('navegação sem Accept nem sessão encaminha ao login sem erro',async()=>{
     for(const patch of [{},{headers:undefined},{session:undefined},{headers:{accept:''}}]) {
-        const r=request(patch);
+        const r=await request(patch);
         assert.equal(r.next,0);assert.equal(r.redirect,'/admin/login.html');
     }
 });
-test('requisição JSON ou XHR recebe 403 sem redirecionamento',()=>{
+test('requisição JSON ou XHR recebe 403 sem redirecionamento',async()=>{
     for(const patch of [{headers:{accept:'application/json'}},{headers:{accept:'APPLICATION/JSON'}},
         {headers:{accept:'application/problem+json'}},{xhr:true}]) {
-        const r=request(patch);
+        const r=await request(patch);
         assert.equal(r.status,403);assert.equal(r.body.success,false);
         assert.equal(r.redirect,null);assert.equal(r.next,0);
     }
 });
-test('rotas de dados sem Accept recebem 403, inclusive Publicidade',()=>{
+test('rotas de dados sem Accept recebem 403, inclusive Publicidade',async()=>{
     for(const route of ['/admin/api/vendas','/admin/api/vencedores','/admin/ads/list','/ADMIN/api/vendas']) {
-        const r=request({path:route});
+        const r=await request({path:route});
         assert.equal(r.status,403);assert.equal(r.redirect,null);
     }
 });
-test('operações sem autenticação são bloqueadas mesmo sem Accept',()=>{
+test('operações sem autenticação são bloqueadas mesmo sem Accept',async()=>{
     for(const method of ['POST','PUT','PATCH','DELETE']) {
-        const r=request({method});
+        const r=await request({method});
         assert.equal(r.status,403);assert.equal(r.next,0);
     }
 });
-test('navegação HTML e HEAD mantêm encaminhamento ao login',()=>{
+test('navegação HTML e HEAD mantêm encaminhamento ao login',async()=>{
     for(const method of ['GET','HEAD']) {
-        const r=request({method,headers:{accept:'text/html,application/xhtml+xml'}});
+        const r=await request({method,headers:{accept:'text/html,application/xhtml+xml'}});
         assert.equal(r.redirect,'/admin/login.html');assert.equal(r.status,null);
     }
 });
-test('sessão de cambista e valores inválidos não autorizam acesso administrativo',()=>{
+test('sessão de cambista e valores inválidos não autorizam acesso administrativo',async()=>{
     for(const session of [{isCambista:true},{isAdmin:false},{isAdmin:'true'},{isAdmin:1},null]) {
-        const r=request({session,path:'/admin/api/vendas'});
+        const r=await request({session,path:'/admin/api/vendas'});
         assert.equal(r.status,403);assert.equal(r.next,0);
     }
 });
-test('Accept vazio ou malformado nunca causa erro interno',()=>{
+test('Accept vazio ou malformado nunca causa erro interno',async()=>{
     for(const accept of [null,undefined,[],{},123]) {
-        const r=request({headers:{accept}});
+        const r=await request({headers:{accept}});
         assert.equal(r.redirect,'/admin/login.html');
     }
 });

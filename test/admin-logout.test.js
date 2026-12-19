@@ -7,8 +7,8 @@ const express = require('express');
 const session = require('express-session');
 const { sairAdmin } = require('../lib/logout-admin');
 const source = fs.readFileSync(path.join(__dirname,'..','server.js'),'utf8');
-const scope = {};
-const a = source.indexOf('function checkAdmin(');
+const scope = {Admin:{findOne:async ({usuario})=>usuario==='admin'?{seguranca_versao:'legado'}:null},sessaoValida:require('../lib/senha-admin').sessaoValida};
+const a = source.indexOf('async function checkAdmin(');
 vm.runInNewContext(source.slice(a,source.indexOf('\napp.get(',a)),scope);
 const b = source.indexOf('async function socketTemSessaoAdmin(');
 vm.runInNewContext(source.slice(b,source.indexOf('// IO Connection',b)),scope);
@@ -18,7 +18,7 @@ async function fixture(t) {
     app.use(session({secret:'isolated-test-session-secret',resave:false,saveUninitialized:false,
         store,cookie:{maxAge:60000}}));
     // Login fictício existe somente neste servidor de teste local.
-    app.post('/test/login',(req,res)=>{req.session.isAdmin=true;lastRequest=req;res.json({success:true});});
+    app.post('/test/login',(req,res)=>{req.session.isAdmin=true;req.session.usuario='admin';lastRequest=req;res.json({success:true});});
     app.get('/test/private',scope.checkAdmin,(req,res)=>res.json({success:true}));
     app.get('/admin/logout',sairAdmin);app.post('/admin/logout',sairAdmin);
     const server=app.listen(0,'127.0.0.1');

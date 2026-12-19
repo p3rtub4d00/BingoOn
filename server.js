@@ -17,6 +17,7 @@ const { congelarPrecoPix, conferirValorPagoPix } = require('./lib/preco-pix');
 const { validarIdentificadorEspecial, identificarEspecialPago } = require('./lib/especial-pix');
 const { sairAdmin } = require('./lib/logout-admin');
 const { iniciarSessaoAdmin } = require('./lib/login-admin');
+const { sessaoValida, trocarSenha, consumirCodigoMaster, origemValida } = require('./lib/senha-admin');
 const { validarVendaManual } = require('./lib/validar-venda-manual');
 const { registrarVendaManual } = require('./lib/venda-manual-idempotente');
 const { validarConfigValores } = require('./lib/validar-config-valores');
@@ -85,7 +86,8 @@ const Especial = mongoose.model('EspecialAgendado', new mongoose.Schema({
 const AdminSchema = new mongoose.Schema({
     usuario: { type: String, required: true, unique: true },
     senha: { type: String, required: true },
-    seguranca_bootstrap_hash: String
+    seguranca_bootstrap_hash: String,
+    seguranca_versao: String
 });
 const Admin = mongoose.model('Admin', AdminSchema);
 
@@ -624,7 +626,7 @@ async function salvarEstadoJogo({ obrigatorio = false } = {}) {
     }
 }
 
-validacaoComprovante.registrar({app,path,root:path.join(__dirname,'public'),limitar:criarLimiteAcesso({Model:LimiteAcesso,namespace:'validacao-comprovante',obterConta:req=>req.params.id,maxIP:240,maxConta:120})});
+validacaoComprovante.registrar({app,path,root:path.join(__dirname,'public'),verificarAdmin:req=>sessaoValida(Admin,req.session),limitar:criarLimiteAcesso({Model:LimiteAcesso,namespace:'validacao-comprovante',obterConta:req=>req.params.id,maxIP:240,maxConta:120})});
 
 // A captação de novos anunciantes pertence à plataforma Master.
 app.get(['/master','/master/login.html','/master/painel.html'],(_,res)=>{const portal=publicidadeRede.portal();if(!portal)return res.sendStatus(404);res.redirect(new URL('/',portal).href);});
@@ -1082,7 +1084,7 @@ app.post('/admin/login', limitarLogin, async (req, res) => {
     try {
         const admin = await Admin.findOne({ usuario });
         if (admin && await bcrypt.compare(senha, admin.senha)) {
-            iniciarSessaoAdmin(req, res, usuario);
+            iniciarSessaoAdmin(req, res, usuario, admin.seguranca_versao || 'legado');
         } else {
             res.status(401).json({ success: false, message: 'Credenciais inválidas' });
         }
@@ -1090,8 +1092,8 @@ app.post('/admin/login', limitarLogin, async (req, res) => {
         res.status(500).json({ success: false, message: 'Erro interno' });
     }
 });
-function checkAdmin(req, res, next) {
-    if (req.session?.isAdmin === true) return next();
+async function checkAdmin(req, res, next) {
+    if (await sessaoValida(Admin, req.session)) return next();
 
     const accept = typeof req.headers?.accept === 'string' ? req.headers.accept.toLowerCase() : '';
     const rotaDeDados = /^\/admin\/(api|ads)(\/|$)/i.test(req.path || '');
@@ -1112,6 +1114,24 @@ app.post('/admin/api/renovar-licenca',checkAdmin,async(req,res)=>{
     catch(e){res.status(503).json({error:e.message});}
 });
 
+const limitarSenhaAdmin = criarLimiteAcesso({ Model: LimiteAcesso, namespace: 'senha-admin', obterConta: () => 'admin', maxIP: 10, maxConta: 5 });
+app.post('/admin/api/alterar-senha', checkAdmin, limitarSenhaAdmin, async (req,res) => {
+    if (!origemValida(req, process.env.BASE_URL)) return res.status(403).json({success:false,message:'Origem não autorizada.'});
+    try {
+        await trocarSenha({Admin,bcrypt,usuario:req.session.usuario,atual:req.body?.atual,nova:req.body?.nova,confirmacao:req.body?.confirmacao});
+        res.clearCookie('connect.sid', {path:'/'});
+        req.session.destroy(() => res.json({success:true,message:'Senha alterada com sucesso. Entre novamente.'}));
+    } catch(e) { res.status(e.status||503).json({success:false,message:e.status?e.message:'Não foi possível alterar a senha.'}); }
+});
+app.post('/admin/recuperar-senha', limitarSenhaAdmin, async (req,res) => {
+    if (!origemValida(req, process.env.BASE_URL)) return res.status(403).json({success:false,message:'Origem não autorizada.'});
+    try {
+        await trocarSenha({Admin,bcrypt,usuario:'admin',nova:req.body?.nova,confirmacao:req.body?.confirmacao,
+            autorizarRecuperacao:()=>consumirCodigoMaster(req.body?.codigo)});
+        res.clearCookie('connect.sid',{path:'/'});
+        res.json({success:true,message:'Senha redefinida com sucesso. Entre novamente.'});
+    } catch(e){res.status(e.status||503).json({success:false,message:e.status?e.message:'Não foi possível recuperar a senha.'});}
+});
 app.get('/admin/session', checkAdmin, (req, res) => res.json({ success: true }));
 registrarRotasMercadoPago({ app, checkAdmin, gestor: gestorMP });
 
@@ -2132,7 +2152,7 @@ async function socketTemSessaoAdmin(socket) {
         });
         const sessao = request.session;
         const expiraEm = new Date(sessao?.cookie?.expires).getTime();
-        return sessao?.isAdmin === true && Number.isFinite(expiraEm) && expiraEm > Date.now();
+        return Number.isFinite(expiraEm) && expiraEm > Date.now() && await sessaoValida(Admin, sessao);
     } catch (e) {
         return false;
     }

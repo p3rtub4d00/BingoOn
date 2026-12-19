@@ -18,6 +18,7 @@ function setup({ role = true, expires = new Date(Date.now() + 60000), failReload
     }
     if (!noSession) request.session = { isAdmin: role, cookie: { expires }, reload };
     const ctx = {
+        Admin:{}, sessaoValida:async(_Admin,s)=>s?.isAdmin===true,
         socket: { request: noRequest ? undefined : request, connected: true,
             on: (event, fn) => { handler = fn; }, emit: (...args) => events.push(args) },
         getAdminStatusData: async () => {
