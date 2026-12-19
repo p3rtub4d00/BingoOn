@@ -14,7 +14,7 @@ main{width:min(100% - 32px,1000px);margin:24px auto 44px;display:grid;gap:18px}.
 <body>
 <header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>BingoOn</a><a class="back" href="/">Voltar ao início</a></div></header>
 <main>
-<section class="hero" aria-labelledby="title"><div class="eyebrow">Programa de indicações</div><h1 id="title">Suas indicações,<br>suas cartelas</h1><p>Consulte as condições do programa e acompanhe suas bonificações em um só lugar.</p></section>
+<section class="hero" aria-labelledby="title"><div class="eyebrow">Programa de indicações</div><h1 id="title">Área de indicações</h1><p>Crie sua conta ou entre para acessar sua área. As compras normais do BingoOn continuam sem cadastro obrigatório.</p></section>
 <div class="layout">
 <section class="card" aria-labelledby="rules"><h2 id="rules">Como funciona</h2><p class="muted">Condições propostas para o programa</p>
 <div class="rule"><span class="rule-icon">1</span><div><strong>Compartilhamento de link</strong><p>O vínculo da indicação é associado ao participante elegível.</p></div></div>
@@ -23,20 +23,26 @@ main{width:min(100% - 32px,1000px);margin:24px auto 44px;display:grid;gap:18px}.
 <div class="rule"><span class="rule-icon">✓</span><div><strong>Somente sorteios regulares</strong><p>Cartelas de bonificação não podem ser usadas em sorteios especiais.</p></div></div>
 </section>
 <section class="card account" aria-labelledby="account"><h2 id="account">Área de indicações</h2><p class="muted">Identifique sua conta para consultar as informações.</p>
-<div class="notice" role="status"><strong>Programa indisponível no momento</strong>A identificação e as bonificações ainda não estão habilitadas. Nenhum dado é enviado por esta página.</div>
+<div id="aviso" class="notice" role="status"><strong>Cadastro e login</strong> Bonificações e resgates permanecem indisponíveis nesta etapa. CPF e celular são dados declarados por você, não verificados.</div>
+<div id="feedback" class="small" role="status" aria-live="polite"></div>
+<div id="painel" hidden><h2>Minha conta</h2><p class="muted">Você está conectado. Seus dados foram declarados, mas ainda não foram verificados.</p><p class="notice">Não há movimentação de cartelas nesta etapa.</p><button type="button" class="secondary" id="sair">Sair da conta</button></div>
+<div id="formularios">
 <div class="tabs" role="tablist" aria-label="Identificação"><button type="button" role="tab" id="tabCadastro" aria-selected="true" aria-controls="cadastro">Cadastro</button><button type="button" role="tab" id="tabAcesso" aria-selected="false" aria-controls="acesso">Já tenho conta</button></div>
-<section id="cadastro" role="tabpanel" aria-labelledby="tabCadastro">
-<label class="input-label" for="cpf">CPF</label><input id="cpf" type="text" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00">
-<label class="input-label" for="phone">Celular com DDD</label><input id="phone" type="tel" inputmode="tel" maxlength="15" autocomplete="tel-national" placeholder="(00) 00000-0000">
-<label class="declaracao"><input id="declaracao" type="checkbox"> <span>Declaro que o CPF e o celular informados são meus e que os dados estão corretos.</span></label><p id="declaracao-status" class="small" role="status">Os dados informados não comprovam a titularidade da conta.</p>
-<button class="primary" type="button" disabled>Gerar meu link</button>
-</section>
-<section id="acesso" role="tabpanel" aria-labelledby="tabAcesso" hidden>
-<label class="input-label" for="tipo">Tipo de identificação</label><select id="tipo"><option value="cpf">CPF</option><option value="phone">Celular</option></select>
-<label class="input-label" for="identifier">Identificação</label><input id="identifier" type="text" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00">
-<label class="input-label" for="access-code">Código de acesso</label><input id="access-code" type="password" autocomplete="current-password" placeholder="Seu código de acesso" maxlength="128">
-<button type="button" class="primary" disabled>Consultar saldo</button></section>
-<p class="small">A identificação será solicitada somente quando o programa estiver habilitado.</p>
+<form id="cadastro" role="tabpanel" aria-labelledby="tabCadastro">
+<label class="input-label" for="cpf">CPF</label><input id="cpf" type="text" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00" required>
+<label class="input-label" for="phone">Celular com DDD</label><input id="phone" type="tel" inputmode="tel" maxlength="15" autocomplete="tel-national" placeholder="(00) 00000-0000" required>
+<label class="input-label" for="senha">Crie sua senha</label><input id="senha" type="password" autocomplete="new-password" placeholder="No mínimo 12 caracteres" minlength="12" maxlength="128" required>
+<label class="declaracao"><input id="declaracao" type="checkbox" required> <span>Declaro que o CPF e o celular informados são meus e estão corretos.</span></label>
+<label class="declaracao"><input id="maior18" type="checkbox" required> <span>Declaro ter 18 anos ou mais.</span></label>
+<p class="small">CPF e celular são protegidos por hashes. Não envie documentos por este formulário. A conta não será vinculada a compras ou prêmios sem verificação adequada.</p>
+<button class="primary" id="criar" type="submit" disabled>Criar minha conta</button>
+</form>
+<form id="acesso" role="tabpanel" aria-labelledby="tabAcesso" hidden>
+<label class="input-label" for="cpf-login">CPF</label><input id="cpf-login" type="text" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00" required>
+<label class="input-label" for="phone-login">Celular com DDD</label><input id="phone-login" type="tel" inputmode="tel" maxlength="15" autocomplete="tel-national" placeholder="(00) 00000-0000" required>
+<label class="input-label" for="senha-login">Senha</label><input id="senha-login" type="password" autocomplete="current-password" placeholder="Sua senha" required maxlength="128">
+<button type="submit" id="entrar" class="primary" disabled>Entrar</button></form>
+</div>
 </section>
 </div>
 </main>
@@ -47,12 +53,35 @@ const $=id=>document.getElementById(id);
 const onlyDigits=(v,n)=>v.replace(/\D/g,'').slice(0,n);
 const cpfMask=v=>onlyDigits(v,11).replace(/(\d{3})(?=\d)/,'$1.').replace(/(\.\d{3})(?=\d)/,'$1.').replace(/(\.\d{3})(?=\d)/,'$1-');
 const phoneMask=v=>{const d=onlyDigits(v,11);return d.length<=2?d:'('+d.slice(0,2)+') '+d.slice(2,7)+(d.length>7?'-'+d.slice(7):'')};
-function maskCpf(el){el.value=cpfMask(el.value)}
-function maskPhone(el){el.value=phoneMask(el.value)}
-$('cpf').addEventListener('input',e=>maskCpf(e.target));
-$('phone').addEventListener('input',e=>maskPhone(e.target));
-$('identifier').addEventListener('input',e=>$('tipo').value==='cpf'?maskCpf(e.target):maskPhone(e.target));
-$('tipo').addEventListener('change',()=>{const field=$('identifier');const isCpf=$('tipo').value==='cpf';field.value='';field.inputMode=isCpf?'numeric':'tel';field.maxLength=isCpf?14:15;field.placeholder=isCpf?'000.000.000-00':'(00) 00000-0000';field.focus()});
+for(const id of ['cpf','cpf-login'])$(id).addEventListener('input',e=>{e.target.value=cpfMask(e.target.value)});
+for(const id of ['phone','phone-login'])$(id).addEventListener('input',e=>{e.target.value=phoneMask(e.target.value)});
 function setTab(cadastro){$('tabCadastro').setAttribute('aria-selected',String(cadastro));$('tabAcesso').setAttribute('aria-selected',String(!cadastro));$('cadastro').hidden=!cadastro;$('acesso').hidden=cadastro}
 $('tabCadastro').addEventListener('click',()=>setTab(true));$('tabAcesso').addEventListener('click',()=>setTab(false));
+const live=/^\/indicacoes\/?$/.test(location.pathname);
+let enabled=false,busy=false;
+const feedback=t=>{$('feedback').textContent=t;};
+function buttons(){$('criar').disabled=!enabled||busy;$('entrar').disabled=!enabled||busy;$('sair').disabled=busy}
+function mostrarConta(logado){$('painel').hidden=!logado;$('formularios').hidden=logado;}
+async function request(path,body){
+ const r=await fetch('/indicacoes/'+path,{method:body?'POST':'GET',cache:'no-store',credentials:'same-origin',...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
+ let data;try{data=await r.json()}catch{throw Error('Área temporariamente indisponível.')}
+ if(!r.ok)throw Object.assign(Error(data.message||'Não foi possível concluir.'),{status:r.status});
+ return data;
+}
+async function run(fn){if(!enabled||busy)return;busy=true;buttons();try{await fn()}catch(e){feedback(e.message)}finally{busy=false;buttons()}}
+$('cadastro').addEventListener('submit',e=>{e.preventDefault();if(!live)return;run(async()=>{
+ const cpf=$('cpf').value,telefone=$('phone').value;
+ await request('api/cadastrar',{cpf,telefone,senha:$('senha').value,declaracao:$('declaracao').checked,maior18:$('maior18').checked});
+ $('cadastro').reset();$('cpf-login').value=cpf;$('phone-login').value=telefone;setTab(false);$('senha-login').focus();feedback('Conta criada. Entre com sua senha.');
+})});
+$('acesso').addEventListener('submit',e=>{e.preventDefault();if(!live)return;run(async()=>{await request('api/login',{cpf:$('cpf-login').value,telefone:$('phone-login').value,senha:$('senha-login').value});$('acesso').reset();mostrarConta(true);feedback('Login realizado.');})});
+$('sair').addEventListener('click',()=>run(async()=>{await request('api/logout',{});mostrarConta(false);setTab(false);feedback('Sessão encerrada.');}));
+async function iniciar(){
+ if(!live){feedback('Prévia administrativa: nenhum dado será enviado.');return}
+ try{const status=await request('status');enabled=status.enabled===true;buttons();
+ if(!enabled){feedback('Área de indicações indisponível.');return}
+ try{await request('api/me');mostrarConta(true)}catch(e){if(e.status!==401)feedback(e.message)}
+ }catch(e){feedback(e.message)}
+}
+iniciar();
 </script></body></html>
