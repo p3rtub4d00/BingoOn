@@ -642,12 +642,12 @@ app.use(async(req,res,next)=>{
 });
 // --- ROTAS DE ARQUIVOS ---
 require('./lib/demo-site').registrarDemo({app,express,licenca:licencaMaster,root:path.join(__dirname,'demo-site')});
-// Teste privado acessível pelo domínio normal; não altera venda, Pix ou sorteio.
-const indicacoesTeste=require('./sandbox/indicacoes/server.cjs').createDemo({
- accessKey:crypto.randomBytes(24).toString('hex'), adminCheck:req=>req.session?.isAdmin===true,
- masterPage:path.join(__dirname,'sandbox/indicacoes/admin.html')
+// Simulação de indicações encerrada: manter o endpoint de status para esconder os atalhos antigos.
+app.use('/indicacoes-teste',(req,res)=>{
+    res.set('Cache-Control','no-store');
+    if(req.method==='GET' && req.path==='/status') return res.json({enabled:false});
+    return res.status(410).json({error:'O ambiente de indicações de teste foi encerrado.'});
 });
-app.use('/indicacoes-teste',require('./lib/referral-gate').criarControleIndicacoes(licencaMaster),indicacoesTeste.handler);
 app.get('/admin/anuncios.html', (req,res)=>res.status(403).type('text').send('Publicidade é gerenciada exclusivamente pelo painel Master.'));
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/dashboard', (req, res) => res.sendFile(path.join(__dirname, 'public', 'dashboard.html')));
