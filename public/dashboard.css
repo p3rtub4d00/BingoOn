@@ -2643,3 +2643,22 @@ body.premium-dashboard{
     height:66px!important;
   }
 }
+
+/* Destaque exclusivo do card de especiais: mantém a faixa existente. */
+#espera-especial-card.commercial-special{
+  box-sizing:border-box;
+  min-width:0;
+  max-height:72px;
+  align-self:start;
+  margin:0;
+  padding:5px 8px!important;
+  gap:2px;
+  line-height:1.1;
+  border:1px solid #eab84c;
+  background:linear-gradient(145deg,#44320e,#241b09);
+  box-shadow:0 0 12px rgba(234,184,76,.22);
+  overflow:hidden;
+}
+#espera-especial-card>span{font-size:12px;color:#ffdc76;line-height:1.1}
+#espera-especial-card>strong{font-size:clamp(18px,2vw,28px)!important;color:#ffda66;line-height:1.05;white-space:nowrap}
+#espera-especial-card>small{font-size:11px;color:#fff0bf;line-height:1.1;white-space:nowrap}
