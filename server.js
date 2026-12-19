@@ -648,6 +648,12 @@ app.use('/indicacoes-teste',(req,res)=>{
     if(req.method==='GET' && req.path==='/status') return res.json({enabled:false});
     return res.status(410).json({error:'O ambiente de indicações de teste foi encerrado.'});
 });
+// Contas declaradas de indicações: cadastro/login isolados, nenhuma compra ou cartela.
+require('./lib/indicacoes/contas').registrarContas({
+ app,mongoose,licenca:licencaMaster,LimiteAcesso,criarLimiteAcesso,
+ segredo:process.env.SESSION_SECRET,baseURL:process.env.BASE_URL,
+ pagina:path.join(__dirname,'lib','indicacoes','pagina.html')
+});
 app.get('/admin/anuncios.html', (req,res)=>res.status(403).type('text').send('Publicidade é gerenciada exclusivamente pelo painel Master.'));
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/dashboard', (req, res) => res.sendFile(path.join(__dirname, 'public', 'dashboard.html')));
