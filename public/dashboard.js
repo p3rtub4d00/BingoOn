@@ -659,32 +659,40 @@ document.addEventListener('DOMContentLoaded', () => {
         faixaPromocionalEl.classList.remove('oculto');
     }
 
-    function atualizarCardSorteioEspecial(configs) {
-        if (!esperaEspecialCardEl || !esperaEspecialDataEl || !esperaEspecialValorEl) return;
-        const ativo = String(configs?.sorteio_especial_ativo || 'false').toLowerCase() === 'true';
-        const dataHoraRaw = (configs?.sorteio_especial_datahora || '').trim();
-        const valorRaw = configs?.sorteio_especial_valor || '0';
+    let especiaisTelao = [];
+    let indiceEspecialTelao = 0;
+    let chaveEspeciaisTelao = '';
 
-        if (!ativo || !dataHoraRaw) {
+    function renderizarEspecialTelao() {
+        especiaisTelao = especiaisTelao.filter(e => Date.parse(e.datahora + '-04:00') > Date.now());
+        if (!especiaisTelao.length) {
             esperaEspecialCardEl.classList.add('oculto');
             return;
         }
-
-        let dataFormatada = dataHoraRaw;
-        try {
-            const dt = new Date(dataHoraRaw);
-            if (!Number.isNaN(dt.getTime())) dataFormatada = dt.toLocaleString('pt-BR');
-        } catch (e) {}
-
-        const valorNum = parseFloat(valorRaw);
-        const valorFmt = Number.isFinite(valorNum)
-            ? valorNum.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-            : 'R$ --';
-
-        esperaEspecialDataEl.textContent = `Data: ${dataFormatada}`;
-        esperaEspecialValorEl.textContent = `Prêmio: ${valorFmt}`;
+        indiceEspecialTelao %= especiaisTelao.length;
+        const especial = especiaisTelao[indiceEspecialTelao];
+        esperaEspecialCardEl.querySelector('span').textContent = 'SORTEIO ESPECIAL' + (especiaisTelao.length > 1 ? ' · ' + (indiceEspecialTelao + 1) + '/' + especiaisTelao.length : '');
+        esperaEspecialValorEl.textContent = formatarBRL(especial.valor);
+        esperaEspecialDataEl.textContent = new Date(especial.datahora + '-04:00').toLocaleString('pt-BR', { timeZone: 'America/Porto_Velho', dateStyle: 'short', timeStyle: 'short' });
         esperaEspecialCardEl.classList.remove('oculto');
     }
+
+    function atualizarCardSorteioEspecial(configs) {
+        if (!esperaEspecialCardEl || !esperaEspecialDataEl || !esperaEspecialValorEl) return;
+        const lista = Array.isArray(configs?.especiais) ? configs.especiais : [];
+        const chave = JSON.stringify(lista);
+        if (chave === chaveEspeciaisTelao) return;
+        chaveEspeciaisTelao = chave;
+        especiaisTelao = lista.filter(e => e && typeof e.datahora === 'string' && Number.isFinite(Number(e.valor)));
+        indiceEspecialTelao = 0;
+        renderizarEspecialTelao();
+    }
+
+    setInterval(() => {
+        if (!esperaEspecialCardEl || !esperaEspecialDataEl || !esperaEspecialValorEl || !especiaisTelao.length) return;
+        if (especiaisTelao.length > 1) indiceEspecialTelao++;
+        renderizarEspecialTelao();
+    }, 5000);
 
     function atualizarVencedoresCarousel(vencedores) {
         if (!esperaVencedorAtualEl) return;
