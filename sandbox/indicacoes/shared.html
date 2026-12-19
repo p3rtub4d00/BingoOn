@@ -1,0 +1,23 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>BingoOn — Indicações de teste</title>
+<style>
+*{box-sizing:border-box}body{background:#0d1724;color:#f3f6fa;font:16px/1.5 system-ui;margin:0}main{max-width:720px;margin:auto;padding:24px 16px}section{background:#172537;padding:20px;border-radius:16px;border:1px solid #304158;margin:16px 0}h1,h2{margin-top:0}button,input,select{font:inherit;padding:12px;border-radius:8px;border:1px solid #63758a}button{cursor:pointer;background:#75e1a8;color:#09271a;font-weight:700;margin:4px 4px 4px 0}input,select{width:100%;margin:4px 0 12px;background:#0c1827;color:white}strong{color:#75e1a8}.notice{background:#33291a;color:#f7d88e;padding:12px;border-radius:8px}li{margin:12px 0;overflow-wrap:anywhere}
+</style><main><h1>Indicações BingoOn</h1><p class="notice">Demonstração isolada. Contas e cartelas fictícias; sem Pix, prêmios ou banco de produção.</p>
+<p id="message" role="status"></p><section id="signup"><h2>Criar conta fictícia</h2><p id="invite"></p><button id="create">Criar conta de teste</button></section>
+<div id="account" hidden><section><h2>Meu link de teste</h2><p>Bonificação fictícia: <strong id="balance">0</strong> cartelas</p><p id="origin"></p><input id="link" readonly aria-label="Link de indicação"><button id="copy">Copiar link</button><button id="share">Compartilhar</button><button id="refresh">Atualizar saldo</button><button id="logout">Trocar conta</button></section>
+<section><h2>Compra simulada</h2><label>Tipo<select id="kind"><option value="regular">Regular</option><option value="special">Especial</option></select></label><label>Cartelas fictícias<input id="quantity" type="number" min="1" max="1000" value="5"></label><button id="order">Gerar compra fictícia</button><ul id="orders"></ul></section></div></main>
+<script>
+const $=id=>document.getElementById(id), referral=new URL(location.href).searchParams.get('ref')||'';
+let key=sessionStorage.getItem('indication-demo')||'';
+const message=t=>$('message').textContent=t;
+$('invite').textContent=referral?'Link de indicação recebido.':'Nenhum link de indicação recebido.';
+async function api(route,data){const r=await fetch('/api/'+route,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},...(data?{body:JSON.stringify(data)}:{})});const j=await r.json();if(!r.ok)throw Error(j.error);return j;}
+function render(a){$('signup').hidden=true;$('account').hidden=false;$('balance').textContent=a.balance;$('origin').textContent=a.indicatedBy?'Conta indicada.':'Conta sem indicação.';const u=new URL('/',location.origin);u.searchParams.set('ref',a.code);$('link').value=u.href;$('orders').replaceChildren();for(const o of a.orders){const li=document.createElement('li');li.textContent=o.quantity+' · '+o.kind+' · '+o.status+' · bônus fictício gerado: '+o.reward+' ';if(o.status==='pending'){for(const [label,status] of [['Confirmar fictícia','confirmed'],['Cancelar','cancelled']]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>run(async()=>render(await api('settle',{id:o.id,status})));li.append(b);}}$('orders').append(li);}}
+async function run(f){try{await f();message('Dados da simulação atualizados.');}catch(e){message(e.message);}}
+$('create').onclick=()=>run(async()=>{const a=await api('accounts',{referral});key=a.token;sessionStorage.setItem('indication-demo',key);render(a);});
+$('refresh').onclick=()=>run(async()=>render(await api('me')));
+$('logout').onclick=()=>{sessionStorage.removeItem('indication-demo');key='';$('account').hidden=true;$('signup').hidden=false;message('Sessão local encerrada.');};
+$('copy').onclick=()=>run(async()=>{if(navigator.clipboard)await navigator.clipboard.writeText($('link').value);else{$('link').select();if(!document.execCommand('copy'))throw Error('Selecione e copie o link.');}});
+$('share').onclick=()=>run(async()=>{if(navigator.share)await navigator.share({title:'Indicação fictícia BingoOn',url:$('link').value});else{$('link').select();if(!document.execCommand('copy'))throw Error('Copie o link manualmente.');}});
+$('order').onclick=()=>run(async()=>{const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');render(await api('orders',{id,kind:$('kind').value,quantity:$('quantity').valueAsNumber}));});
+if(key)run(async()=>render(await api('me')));
+</script></html>
