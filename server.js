@@ -647,7 +647,7 @@ const indicacoesTeste=require('./sandbox/indicacoes/server.cjs').createDemo({
  accessKey:crypto.randomBytes(24).toString('hex'), adminCheck:req=>req.session?.isAdmin===true,
  masterPage:path.join(__dirname,'sandbox/indicacoes/admin.html')
 });
-app.use('/indicacoes-teste',indicacoesTeste.handler);
+app.use('/indicacoes-teste',require('./lib/referral-gate').criarControleIndicacoes(licencaMaster),indicacoesTeste.handler);
 app.get('/admin/anuncios.html', (req,res)=>res.status(403).type('text').send('Publicidade é gerenciada exclusivamente pelo painel Master.'));
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/dashboard', (req, res) => res.sendFile(path.join(__dirname, 'public', 'dashboard.html')));

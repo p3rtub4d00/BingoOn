@@ -867,3 +867,5 @@ body.home-premium{font-family:'Inter',sans-serif;background:#f5f7f9;color:#13223
 .home-premium .home-shell > .participant-entry{padding:0}
 
 .home-premium .participant-header-shortcut .referral-simulation-link{background:#0d705a;color:#fff;margin-top:8px}.home-premium .participant-header-shortcut .referral-simulation-link:hover{background:#0a5a48}.referral-simulation-link small{font-weight:500}
+
+[data-indicacoes][hidden]{display:none!important}
