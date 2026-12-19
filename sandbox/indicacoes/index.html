@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BingoOn — Indicações (simulação)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d1724;color:#f3f6fa;font:16px/1.5 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:24px 16px 40px}h1{font-size:clamp(25px,5vw,36px);line-height:1.15;margin:8px 0}h2{font-size:20px;margin:0 0 12px}p{margin:8px 0}.notice{color:#f7d88e;background:#33291a;border:1px solid #745b2e;border-radius:12px;padding:12px 16px;margin:20px 0}.panel{background:#172537;border:1px solid #304158;border-radius:16px;padding:20px;margin:16px 0}.muted{color:#b6c5d5}.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#0e1b2b;padding:12px;border-radius:10px}.stat strong{display:block;font-size:28px;color:#71e9ae}.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}label{display:block;font-size:14px;font-weight:600}input,select,button{font:inherit;min-height:46px;border-radius:9px}input,select{width:100%;margin-top:5px;padding:8px;color:#f3f6fa;background:#0c1827;border:1px solid #63758a}button{border:1px solid transparent;padding:10px 14px;cursor:pointer;font-weight:650;background:#75e1a8;color:#09271a}button.secondary{background:#20354b;color:#f3f6fa;border-color:#52677f}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffd477;outline-offset:2px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.actions button{flex:1 1 180px}.result{min-height:24px;overflow-wrap:anywhere}.log{margin:0;padding:0;list-style:none}.log li{padding:10px 0;border-top:1px solid #394b5e;overflow-wrap:anywhere}.log li:first-child{border-top:0}.label{font-size:13px;color:#b6c5d5;letter-spacing:.03em}code{color:#b6f6d5;overflow-wrap:anywhere}@media(max-width:480px){main{padding:18px 12px 30px}.panel{padding:15px}.fields{grid-template-columns:1fr}.actions button{flex-basis:100%}}
+</style>
+</head>
+<body>
+<main>
+<header><span class="label">BINGOON</span><h1>Indique e ganhe</h1><p class="muted">Protótipo para validar as regras de indicação.</p></header>
+<div class="notice"><strong>Somente demonstração</strong><br>Contas, compras e cartelas fictícias. Não conecta ao BingoOn, Pix, banco de dados ou sorteios. Nenhum prêmio real será concedido.</div>
+<section class="panel" aria-labelledby="ref-title">
+<h2 id="ref-title">Conta de exemplo</h2><p>Indicador: Jogador A</p><p>Código fictício: <code>DEMO-A</code></p>
+<div class="stats"><div class="stat"><span class="label">Cartelas fictícias</span><strong id="balance">0</strong></div><div class="stat"><span class="label">Indicações aceitas</span><strong id="accepted">0</strong></div></div>
+</section>
+<section class="panel">
+<h2>Simular uma compra</h2>
+<form id="simulator">
+<div class="fields">
+<label>Comprador fictício<select id="buyer"><option value="B">Jogador B (novo)</option><option value="C">Jogador C (novo)</option><option value="A">Jogador A (autoindicação)</option><option value="D">Jogador D (já cadastrado)</option></select></label>
+<label>Código recebido<select id="referral"><option value="DEMO-A">DEMO-A</option><option value="">Nenhum código</option><option value="INVALID">Código inválido</option></select></label>
+<label>Tipo de sorteio<select id="kind"><option value="regular">Regular</option><option value="special">Especial</option></select></label>
+<label>Estado da compra<select id="status"><option value="confirmed">Confirmada (fictícia)</option><option value="pending">Pendente</option><option value="cancelled">Cancelada</option></select></label>
+<label>Quantidade fictícia<input id="quantity" type="number" min="1" max="1000" step="1" value="5" required></label>
+<label>Limite por indicação<input id="cap" type="number" min="1" max="1000" step="1" value="100" required></label>
+</div>
+<div class="actions"><button type="submit">Simular</button><button class="secondary" type="button" id="repeat" disabled>Repetir última compra</button><button class="secondary" type="button" id="confirm" disabled>Confirmar pendente</button><button class="secondary" type="button" id="reset">Reiniciar demonstração</button></div>
+</form>
+<p id="result" class="result" role="status" aria-live="polite">Escolha um cenário para simular.</p>
+</section>
+<section class="panel"><h2>Histórico da sessão</h2><ul id="history" class="log"><li class="muted">Nenhuma simulação.</li></ul><p class="muted">Os dados ficam somente na memória desta página e são apagados ao recarregar.</p></section>
+</main>
+<script>
+'use strict';
+// Fixture-only model, not a reusable payment or ticket issuance service.
+const fixtures = new Set(['A', 'B', 'C', 'D']);
+const newSession = () => ({ balance: 0, credited: new Set(), firstRegular: new Set(['A', 'D']), purchases: new Map() });
+let session = newSession(), last = null, sequence = 0;
+const byId = id => document.getElementById(id);
+const positiveInt = n => Number.isSafeInteger(n) && n >= 1 && n <= 1000;
+function evaluate(state, event) {
+  if (!fixtures.has(event.buyer) || !['regular','special'].includes(event.kind) ||
+      !['confirmed','pending','cancelled'].includes(event.status) ||
+      !positiveInt(event.quantity) || !positiveInt(event.cap)) return 'Dados inválidos.';
+  const old = state.purchases.get(event.id);
+  if (old && (old.buyer !== event.buyer || old.kind !== event.kind || old.quantity !== event.quantity ||
+      old.referral !== event.referral || old.cap !== event.cap)) return 'Compra repetida com dados diferentes: bloqueada.';
+  if (old && old.status !== 'pending') return 'Compra já processada. Nenhuma cartela adicional.';
+  if (old && event.status === 'pending') return 'Compra ainda pendente. Nenhuma cartela.';
+  state.purchases.set(event.id, { ...event });
+  if (event.status !== 'confirmed') return event.status === 'pending' ? 'Compra pendente. Nenhuma cartela.' : 'Compra cancelada. Nenhuma cartela.';
+  if (event.kind !== 'regular') return 'Sorteio especial não dá direito a recompensa.';
+  if (event.buyer === 'A') return 'Autoindicação bloqueada.';
+  if (state.firstRegular.has(event.buyer)) return 'Comprador já possui compra regular anterior ou cadastro antigo.';
+  state.firstRegular.add(event.buyer);
+  if (event.referral !== 'DEMO-A') return 'Primeira compra regular sem código válido. Nenhuma recompensa.';
+  if (state.credited.has(event.buyer)) return 'Indicação já recompensada.';
+  const reward = Math.min(event.quantity, event.cap);
+  state.credited.add(event.buyer);
+  state.balance += reward;
+  return 'Recompensa simulada: ' + reward + ' cartela(s) fictícia(s).';
+}
+function render(event, message) {
+  byId('balance').textContent = session.balance;
+  byId('accepted').textContent = session.credited.size;
+  byId('result').textContent = message;
+  const item = document.createElement('li');
+  item.textContent = event ? '#' + event.id + ' · Jogador ' + event.buyer + ' · ' + message : message;
+  if (byId('history').firstElementChild?.classList.contains('muted')) byId('history').replaceChildren();
+  byId('history').prepend(item);
+  byId('repeat').disabled = !last;
+  byId('confirm').disabled = !last || session.purchases.get(last.id)?.status !== 'pending';
+}
+byId('simulator').addEventListener('submit', e => {
+  e.preventDefault();
+  last = { id: ++sequence, buyer: byId('buyer').value, kind: byId('kind').value,
+    status: byId('status').value, referral: byId('referral').value,
+    quantity: byId('quantity').valueAsNumber, cap: byId('cap').valueAsNumber };
+  render(last, evaluate(session, last));
+});
+byId('repeat').addEventListener('click', () => { if (last) render(last, evaluate(session, last)); });
+byId('confirm').addEventListener('click', () => {
+  if (!last || session.purchases.get(last.id)?.status !== 'pending') return;
+  last = { ...last, status:'confirmed' };
+  render(last, evaluate(session, last));
+});
+byId('reset').addEventListener('click', () => {
+  session = newSession(); last = null; sequence = 0;
+  byId('simulator').reset(); byId('history').replaceChildren();
+  render(null, 'Demonstração reiniciada.');
+});
+</script>
+</body>
+</html>
