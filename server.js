@@ -1108,6 +1108,13 @@ function checkAdmin(req, res, next) {
     return res.redirect('/admin/login.html');
 }
 
+// Página definitiva de indicações, visível somente ao administrador até a integração autorizada.
+app.get('/admin/indicacoes',checkAdmin,(_,res)=>{
+    res.set('Cache-Control','no-store');
+    res.set('X-Robots-Tag','noindex, nofollow');
+    return res.sendFile(path.join(__dirname,'lib','indicacoes','pagina.html'));
+});
+
 app.get('/admin/api/licenca', checkAdmin, async (req, res) => {
     const estado = await licencaMaster.consultar();
     res.json({ success:true, ...estado });
