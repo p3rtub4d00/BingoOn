@@ -15,6 +15,7 @@ test('fluxo de indicação fictícia ponta a ponta: confirmação, limites, repe
   assert.equal(b.indicatedBy,true);
   assert.equal((await call('accounts',a.token,{referral:a.code})).indicatedBy,false);
   assert.equal((await call('master','wrong')).status,401);
+  assert.equal((await call('accounts','',{cpf:'98765432100',phone:'11900000000'})).status,400);
   assert.equal((await call('master','test-key',{enabled:true,cap:5})).settings.cap,5);
   await call('orders',b.token,{id:'pending-01',kind:'regular',quantity:10});
   assert.equal((await call('me',a.token)).balance,0);
@@ -81,6 +82,31 @@ test('rota no site normal usa autorização administrativa e link privado de sim
   assert.equal((await request('api/master',admin,{enabled:true,cap:10})).r.status,403);
   assert.equal((await request('api/master',{...admin,'X-Demo-Operation':'1'},{enabled:true,cap:10})).body.settings.cap,10);
   const invite={'X-Demo-Access':'private-test-link'};
+  // Synthetic checksum-valid fixture, not a person's identity.
+  const makeCpf=base=>{
+    let v=base;
+    for(const n of [9,10])v+=String(([...v].reduce((sum,d,i)=>sum+Number(d)*(n+1-i),0)*10%11)%10);
+    return v;
+  };
+  const cpf=makeCpf('987654321'), phone='11900000000';
+  const formattedCpf=cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4');
+  assert.equal((await request('api/accounts',invite,{cpf:'11111111111',phone})).r.status,400);
+  assert.equal((await request('api/accounts',invite,{cpf,phone:'11800000000'})).r.status,400);
+  assert.equal((await request('api/accounts',{}, {cpf,phone})).r.status,403);
+  const valid=await request('api/accounts',invite,{cpf:formattedCpf,phone:'(11) 90000-0000'});
+  assert.equal(valid.r.status,201);
+  assert.ok(valid.body.code);
+  assert.ok(!JSON.stringify(valid.body).includes(cpf));
+  assert.ok(!JSON.stringify(valid.body).includes(phone));
+  assert.equal((await request('api/accounts',invite,{cpf,phone:'21900000000'})).r.status,409);
+  assert.equal((await request('api/accounts',invite,{cpf:makeCpf('876543219'),phone})).r.status,409);
+  for(const [kind,value] of [['cpf',cpf],['phone',phone]]) {
+    assert.equal((await request('api/login',invite,{kind,value,recovery:'wrong'})).r.status,401);
+    const login=await request('api/login',invite,{kind,value,recovery:valid.body.recovery});
+    assert.equal(login.r.status,200);
+    assert.equal(login.body.code,valid.body.code);
+  }
+
   const a=(await request('api/accounts',invite,{cpf:'00000000001',phone:'00000000001'})).body;
   const b=(await request('api/accounts',invite,{referral:a.code,cpf:'00000000002',phone:'00000000002'})).body;
   const auth={...invite,Authorization:'Bearer '+b.token};
