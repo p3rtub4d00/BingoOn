@@ -1114,11 +1114,10 @@ function checkAdmin(req, res, next) {
     return res.redirect('/admin/login.html');
 }
 
-// Página definitiva de indicações, visível somente ao administrador até a integração autorizada.
-app.get('/admin/indicacoes',checkAdmin,(_,res)=>{
-    res.set('Cache-Control','no-store');
-    res.set('X-Robots-Tag','noindex, nofollow');
-    return res.sendFile(path.join(__dirname,'lib','indicacoes','pagina.html'));
+// Administração restrita das contas declaradas, sem acesso à coleção de vendas.
+require('./lib/indicacoes/administracao').registrarAdministracao({
+ app,mongoose,checkAdmin,segredo:process.env.SESSION_SECRET,baseURL:process.env.BASE_URL,
+ pagina:path.join(__dirname,'lib','indicacoes','administracao.html')
 });
 
 app.get('/admin/api/licenca', checkAdmin, async (req, res) => {
