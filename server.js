@@ -642,18 +642,6 @@ app.use(async(req,res,next)=>{
 });
 // --- ROTAS DE ARQUIVOS ---
 require('./lib/demo-site').registrarDemo({app,express,licenca:licencaMaster,root:path.join(__dirname,'demo-site')});
-// Simulação de indicações encerrada: manter o endpoint de status para esconder os atalhos antigos.
-app.use('/indicacoes-teste',(req,res)=>{
-    res.set('Cache-Control','no-store');
-    if(req.method==='GET' && req.path==='/status') return res.json({enabled:false});
-    return res.status(410).json({error:'O ambiente de indicações de teste foi encerrado.'});
-});
-// Contas declaradas de indicações: cadastro/login isolados, nenhuma compra ou cartela.
-require('./lib/indicacoes/contas').registrarContas({
- app,mongoose,licenca:licencaMaster,LimiteAcesso,criarLimiteAcesso,
- segredo:process.env.SESSION_SECRET,baseURL:process.env.BASE_URL,
- pagina:path.join(__dirname,'lib','indicacoes','pagina.html')
-});
 app.get('/admin/anuncios.html', (req,res)=>res.status(403).type('text').send('Publicidade é gerenciada exclusivamente pelo painel Master.'));
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/dashboard', (req, res) => res.sendFile(path.join(__dirname, 'public', 'dashboard.html')));
@@ -1113,12 +1101,6 @@ function checkAdmin(req, res, next) {
     }
     return res.redirect('/admin/login.html');
 }
-
-// Administração restrita das contas declaradas, sem acesso à coleção de vendas.
-require('./lib/indicacoes/administracao').registrarAdministracao({
- app,mongoose,checkAdmin,segredo:process.env.SESSION_SECRET,baseURL:process.env.BASE_URL,
- pagina:path.join(__dirname,'lib','indicacoes','administracao.html')
-});
 
 app.get('/admin/api/licenca', checkAdmin, async (req, res) => {
     const estado = await licencaMaster.consultar();
