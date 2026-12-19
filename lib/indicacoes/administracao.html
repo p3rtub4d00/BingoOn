@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Indicações | Administração BingoOn</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f9;color:#142a3d;font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input{font:inherit}button{cursor:pointer;min-height:44px}button:disabled{opacity:.5;cursor:not-allowed}a{color:inherit}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #2acb88;outline-offset:3px}[hidden]{display:none!important}.top{background:#071c2e;color:#fff}.top-inner{max-width:1120px;margin:auto;display:flex;justify-content:space-between;align-items:center;padding:15px 20px;gap:12px}.brand{font-weight:850;letter-spacing:-.035em;font-size:21px}.brand small{display:block;font-size:12px;color:#98b5c8;font-weight:600;letter-spacing:0}.back{text-decoration:none;background:#16364f;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:750}
+main{width:min(100% - 32px,1080px);margin:25px auto 45px;display:grid;gap:16px}.heading{display:flex;justify-content:space-between;gap:12px;align-items:center}.heading h1{font-size:clamp(1.5rem,4vw,2rem);margin:0;letter-spacing:-.04em}.muted{color:#526b7e;font-size:14px;margin:4px 0 0}.kpi{background:#fff;border:1px solid #dce5ed;border-radius:15px;padding:15px 18px;min-width:130px;box-shadow:0 3px 10px #102a4210}.kpi span{font-size:12px;color:#587085;display:block}.kpi strong{font-size:1.6rem}.card{background:white;border:1px solid #dce5ed;border-radius:15px;box-shadow:0 3px 12px #102a4210;padding:20px}.filter{display:grid;grid-template-columns:1fr 1fr auto auto;align-items:end;gap:10px}.filter label{font-weight:750;font-size:13px}.filter input{width:100%;display:block;border:1px solid #ccdae5;border-radius:9px;padding:11px 12px;margin-top:4px;min-height:45px;font-size:16px;color:#132c40}.primary,.secondary,.danger{border-radius:9px;padding:10px 15px;font-weight:750;border:1px solid transparent;white-space:nowrap}.primary{background:#08795e;color:#fff}.secondary{background:#f2f6f9;border-color:#dbe6ee;color:#304c63}.danger{background:#fff0f0;border-color:#ffd2d0;color:#9e2525}.notice{font-size:13px;color:#597284;background:#f2f7fa;border-radius:9px;padding:12px;margin:14px 0 0;line-height:1.5}.notice b{color:#25435b}.records{padding:0;overflow:hidden}.table-head,.record{display:grid;grid-template-columns:minmax(125px,1fr) minmax(125px,1fr) minmax(130px,1fr) minmax(115px,.8fr) auto;align-items:center;gap:12px;padding:14px 18px}.table-head{background:#eaf1f5;color:#4f697e;font-size:12px;font-weight:750}.record{border-top:1px solid #e4ebf0}.record div{min-width:0}.record strong{font-size:14px;display:block;overflow-wrap:anywhere}.record small{display:block;color:#698094;font-size:12px}.status{display:inline-block;border-radius:99px;padding:5px 9px;background:#eaf6f2;color:#0a634e;font-size:12px;font-weight:750}.status.bloqueado{background:#fbe8e8;color:#9e2525}.empty{padding:24px;color:#587085;text-align:center}.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-top:1px solid #e4ebf0}.pager span{color:#526b7e;font-size:13px}.feedback{color:#096b53;font-weight:650;font-size:14px;min-height:22px}.feedback.error{color:#a02828}
+@media(max-width:760px){main{width:calc(100% - 24px);margin-top:16px}.card{padding:15px}.filter{grid-template-columns:1fr 1fr;gap:9px}.filter label{grid-column:1/-1}.filter button{width:100%}.table-head{display:none}.record{grid-template-columns:1fr 1fr;gap:11px;padding:16px}.record .action{grid-column:1/-1}.record .action button{width:100%}.heading{align-items:flex-start}.kpi{min-width:102px;padding:10px 12px}.kpi strong{font-size:1.3rem}.top-inner{padding:12px}}
+</style></head>
+<body><header class="top"><div class="top-inner"><div class="brand">BingoOn<small>Administração</small></div><a class="back" href="/admin/painel.html">Voltar ao painel</a></div></header>
+<main>
+<div class="heading"><div><h1>Contas de indicações</h1><p class="muted">Consulte e gerencie cadastros.</p></div><div class="kpi"><span>Contas encontradas</span><strong id="total">—</strong></div></div>
+<section class="card"><form id="filtro" class="filter">
+<label>Buscar por CPF<input id="cpf" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00"></label>
+<label>Buscar por celular<input id="telefone" type="tel" inputmode="tel" maxlength="15" autocomplete="off" placeholder="(00) 00000-0000"></label>
+<button class="primary" type="submit" id="buscar">Buscar</button><button class="secondary" type="button" id="limpar">Limpar</button></form>
+<p class="notice"><b>Privacidade:</b> CPF, celular e senhas não são exibidos integralmente. Cadastros anteriores podem ser localizados pelo CPF ou celular exato, mesmo sem terminadores visíveis. A exclusão remove apenas a conta declarada de indicações e seu acesso.</p>
+</section>
+<div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+<section class="card records" aria-label="Contas cadastradas">
+<div class="table-head"><span>CPF</span><span>Celular</span><span>Cadastro</span><span>Situação</span><span>Ações</span></div>
+<div id="lista"><div class="empty">Carregando contas…</div></div>
+<div class="pager"><button class="secondary" id="prev" type="button" disabled>Anterior</button><span id="pagina">Página 1</span><button class="secondary" id="next" type="button" disabled>Próxima</button></div>
+</section></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let pagina=1,total=0,limite=25,busy=false,filtros={cpf:'',telefone:''};
+const digits=(v,n)=>v.replace(/\D/g,'').slice(0,n);
+$('cpf').addEventListener('input',e=>{e.target.value=digits(e.target.value,11).replace(/(\d{3})(?=\d)/,'$1.').replace(/(\.\d{3})(?=\d)/,'$1.').replace(/(\.\d{3})(?=\d)/,'$1-')});
+$('telefone').addEventListener('input',e=>{const d=digits(e.target.value,11);e.target.value=d.length<=2?d:'('+d.slice(0,2)+') '+d.slice(2,7)+(d.length>7?'-'+d.slice(7):'')});
+function msg(t,error=false){$('feedback').textContent=t;$('feedback').classList.toggle('error',error);}
+async function api(path,body){const r=await fetch('/admin/api/indicacoes/contas/'+path,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let j;try{j=await r.json()}catch{throw Error('A sessão expirou ou o painel está indisponível.');}if(!r.ok)throw Error(j.message||'Não foi possível concluir.');return j;}
+function controls(){$('buscar').disabled=busy;$('limpar').disabled=busy;$('prev').disabled=busy||pagina<=1;$('next').disabled=busy||pagina*limite>=total;for(const btn of $('lista').querySelectorAll('button'))btn.disabled=busy;}
+function cell(label,value){const d=document.createElement('div'),s=document.createElement('small'),b=document.createElement('strong');s.textContent=label;b.textContent=value;d.append(s,b);return d;}
+function render(j){
+ total=j.total;limite=j.limite;pagina=j.pagina;$('total').textContent=String(total);$('pagina').textContent='Página '+pagina+' de '+Math.max(1,Math.ceil(total/limite));$('lista').replaceChildren();
+ if(!j.contas.length){const e=document.createElement('div');e.className='empty';e.textContent='Nenhuma conta encontrada.';$('lista').append(e);}
+ for(const c of j.contas){const row=document.createElement('div');row.className='record';
+ const data=c.criadoEm?new Date(c.criadoEm).toLocaleString('pt-BR',{timeZone:'America/Porto_Velho'}):'—';
+ row.append(cell('CPF',c.cpfFinal?'***.***.***-'+c.cpfFinal:'CPF protegido'),cell('Celular',c.telefoneFinal?'(**) *****-'+c.telefoneFinal:'Celular protegido'),cell('Cadastro',data));
+ const sd=document.createElement('div');const badge=document.createElement('span');badge.className='status'+(c.status==='bloqueado'?' bloqueado':'');badge.textContent=c.status==='declarado'?'Declarado':c.status==='bloqueado'?'Bloqueado':'Indisponível';sd.append(badge);row.append(sd);
+ const actions=document.createElement('div');actions.className='action';if(c.podeExcluir){const btn=document.createElement('button');btn.className='danger';btn.type='button';btn.textContent='Excluir';btn.addEventListener('click',()=>excluir(c));actions.append(btn);}row.append(actions);$('lista').append(row);
+ }
+ controls();
+}
+async function carregar(p=pagina){const j=await api('listar',{...filtros,pagina:p});render(j);}
+async function run(fn){if(busy)return;busy=true;controls();try{await fn()}catch(e){msg(e.message,true)}finally{busy=false;controls()}}
+async function excluir(c){
+ if(!confirm('Excluir definitivamente esta conta declarada de indicações?\nCadastro: '+(c.criadoEm?new Date(c.criadoEm).toLocaleString('pt-BR'):'—')+'\nCPF final: '+(c.cpfFinal||'protegido')+'\nIsso encerra os acessos desta conta. Vendas e cartelas não serão alteradas.'))return;
+ await run(async()=>{await api('excluir',{id:c.id,confirmar:true});msg('Conta excluída.');await carregar(Math.max(1,pagina>1&&total%limite===1?pagina-1:pagina));});
+}
+$('filtro').addEventListener('submit',e=>{e.preventDefault();filtros={cpf:$('cpf').value.trim(),telefone:$('telefone').value.trim()};run(async()=>{msg('');await carregar(1);});});
+$('limpar').addEventListener('click',()=>{$('filtro').reset();filtros={cpf:'',telefone:''};run(async()=>{msg('');await carregar(1);});});
+$('prev').addEventListener('click',()=>run(()=>carregar(pagina-1)));$('next').addEventListener('click',()=>run(()=>carregar(pagina+1)));run(()=>carregar(1));
+</script></body></html>
