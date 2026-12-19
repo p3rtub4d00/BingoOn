@@ -43,3 +43,11 @@ test('cada conta recebe um identificador independente; apagar conta invalida o l
  await assert.rejects(s.validarConvite(la.split('/').pop()),{status:404});
  assert.equal(await s.validarConvite(lb.split('/').pop()),true);
 });
+
+test('aceita seis caracteres nesta conta declarada sem invalidar senhas antigas; rejeita combinações triviais',async()=>{
+ const db=memoria(),s=criarServico({...db,segredo:'chave-de-teste-aleatoria-sem-uso-real-123456789'});
+ const body={cpf:'12345678909',telefone:'69912345678',senha:'k4m8p2',declaracao:true,maior18:true};
+ await assert.rejects(s.cadastrar({...body,senha:'123456'}),{status:400});
+ await assert.rejects(s.cadastrar({...body,senha:'abcde'}),{status:400});
+ await s.cadastrar(body);assert.equal((await s.me((await s.login(body)).token)).bonificacoesDisponiveis,false);
+});
