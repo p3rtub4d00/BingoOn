@@ -9,6 +9,7 @@
 :root{color-scheme:dark;--bg:#061626;--panel:#0b2238;--panel2:#102a42;--border:#21435a;--green:#28df86;--gold:#f4c54b;--ink:#f3f7fb;--muted:#a5b9ca}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,select{font:inherit}button,a,input,select{-webkit-tap-highlight-color:transparent}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--green);outline-offset:3px}a{color:inherit}button{min-height:48px;cursor:pointer}button:disabled{cursor:not-allowed;opacity:.55}[hidden]{display:none!important}.top{border-bottom:1px solid var(--border);background:#081d31}.top-inner{max-width:1000px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px}.brand{display:flex;align-items:center;gap:13px;font-size:23px;font-weight:850;text-decoration:none;letter-spacing:-1px}.mark{width:27px;height:27px;display:grid;grid-template-columns:1fr 1fr;gap:3px;transform:rotate(45deg)}.mark i{display:block;background:var(--green);border-radius:4px}.back{color:var(--muted);font-size:14px;text-decoration:none;font-weight:650}
 main{width:min(100% - 32px,1000px);margin:24px auto 44px;display:grid;gap:18px}.hero{padding:clamp(24px,5vw,50px);border:1px solid var(--border);border-radius:22px;background:radial-gradient(ellipse at 90% 0%,#134435 0%,transparent 50%),linear-gradient(145deg,#102a42,#0b2238)}.hero .eyebrow{font-size:.8rem;font-weight:800;color:var(--green);letter-spacing:.07em;text-transform:uppercase}h1{font-size:clamp(2rem,6vw,3.5rem);letter-spacing:-.045em;line-height:1.09;margin:10px 0 12px}.hero p{max-width:600px;color:var(--muted);margin:0}.layout{display:grid;grid-template-columns:1fr 1.05fr;gap:18px;align-items:start}.card{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:22px}.card h2{font-size:1.3rem;letter-spacing:-.02em;margin:0 0 8px}.muted{color:var(--muted);margin:0 0 15px}.rule{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;padding:12px 0;border-bottom:1px solid var(--border)}.rule:last-child{border:0;padding-bottom:0}.rule-icon{width:28px;height:28px;background:#133d39;color:var(--green);border-radius:50%;display:grid;place-items:center;font-weight:850}.rule strong{display:block}.rule p{color:var(--muted);font-size:.9rem;margin:4px 0 0}.notice{border:1px solid #65562f;background:#2c2a22;color:#f9e8ab;border-radius:12px;padding:13px;margin:0 0 18px;font-size:14px}.notice strong{display:block}.declaracao{display:flex;gap:11px;align-items:flex-start;margin-top:16px;color:var(--muted);font-size:14px;cursor:pointer}.declaracao input{width:20px;height:20px;min-height:20px;flex:none;margin:2px 0 0;accent-color:var(--green)}.input-label{display:block;font-weight:700;font-size:14px;margin-top:15px}input,select{display:block;width:100%;min-height:52px;border-radius:10px;border:1px solid var(--border);background:#061626;color:var(--ink);padding:13px 14px;font-size:16px;margin-top:6px}input::placeholder{color:#7790a2}.primary,.secondary{display:block;width:100%;padding:12px 16px;border-radius:10px;font-weight:850;text-align:center}.primary{background:var(--green);color:#042519;border:none;margin-top:18px}.secondary{background:var(--panel2);color:var(--ink);border:1px solid var(--border);margin-top:10px}.divider{border:0;border-top:1px solid var(--border);margin:20px 0}.small{font-size:13px;color:var(--muted);margin:12px 0 0}.footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}.footer a{color:var(--ink)}.tabs{display:flex;gap:6px;background:#061626;border:1px solid var(--border);border-radius:12px;padding:5px;margin-bottom:18px}.tabs button{flex:1;border:0;border-radius:8px;background:transparent;color:var(--muted);font-weight:750}.tabs button[aria-selected="true"]{background:var(--panel2);color:var(--ink)}@media(max-width:690px){.top-inner{padding:14px 16px}main{margin:16px auto 30px;gap:14px}.layout{grid-template-columns:1fr;gap:14px}.card{padding:18px}.account{grid-row:1}.hero{padding:25px 20px;border-radius:18px}.hero p{font-size:15px}}
+.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.panel-head .compact{width:auto;min-height:42px;margin:0;padding:8px 12px}.panel-head h2{margin-bottom:4px}.link-card,.saldo-card{border:1px solid var(--border);background:var(--panel2);border-radius:14px;padding:17px;margin:13px 0}.link-card h3,.saldo-card h3{margin:0 0 6px;font-size:1rem}.link-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.link-actions .primary,.link-actions .secondary{margin-top:12px;padding:10px 7px}.saldo-card{display:flex;align-items:center;justify-content:space-between;gap:10px}.saldo-card strong{font-size:2rem;color:var(--green)}.saldo-card .muted{margin:0}.link-card a{display:inline-flex;margin-top:12px;font-weight:750;color:var(--green);font-size:.9rem}.link-card input{font-size:16px}
 </style>
 </head>
 <body>
@@ -25,7 +26,16 @@ main{width:min(100% - 32px,1000px);margin:24px auto 44px;display:grid;gap:18px}.
 <section class="card account" aria-labelledby="account"><h2 id="account">Área de indicações</h2><p class="muted">Identifique sua conta para consultar as informações.</p>
 <div id="aviso" class="notice" role="status"><strong>Cadastro e login</strong> Bonificações e resgates permanecem indisponíveis nesta etapa. CPF e celular são dados declarados por você, não verificados.</div>
 <div id="feedback" class="small" role="status" aria-live="polite"></div>
-<div id="painel" hidden><h2>Minha conta</h2><p class="muted">Você está conectado. Seus dados foram declarados, mas ainda não foram verificados.</p><p class="notice">Não há movimentação de cartelas nesta etapa.</p><button type="button" class="secondary" id="sair">Sair da conta</button></div>
+<div id="painel" hidden>
+  <div class="panel-head"><div><h2>Minha área de indicações</h2><p class="muted">Sua conta está conectada.</p></div><button type="button" class="secondary compact" id="sair">Sair</button></div>
+  <section class="link-card"><h3>Meu link individual</h3><p class="muted">Seu link permanece o mesmo em cada acesso. Ele ainda não vincula compras nem gera bonificações.</p>
+    <label class="input-label" for="meu-link">Link de indicação</label><input id="meu-link" type="url" readonly aria-label="Meu link individual">
+    <div class="link-actions"><button id="copiar" class="primary" type="button" disabled>Copiar link</button><button id="compartilhar" class="secondary" type="button" disabled>Compartilhar</button></div>
+    <a id="abrir-link" hidden target="_blank" rel="noopener noreferrer">Abrir meu link</a>
+  </section>
+  <section class="saldo-card"><div><h3>Saldo de cartelas</h3><p class="muted">Ainda indisponível; nenhuma cartela é emitida por esta área.</p></div><strong aria-label="Saldo indisponível">—</strong></section>
+  <p class="notice">A conta contém dados declarados, ainda não verificados. Não há bonificação, cobrança ou resgate nesta etapa.</p>
+</div>
 <div id="formularios">
 <div class="tabs" role="tablist" aria-label="Identificação"><button type="button" role="tab" id="tabCadastro" aria-selected="true" aria-controls="cadastro">Cadastro</button><button type="button" role="tab" id="tabAcesso" aria-selected="false" aria-controls="acesso">Já tenho conta</button></div>
 <form id="cadastro" role="tabpanel" aria-labelledby="tabCadastro">
@@ -60,27 +70,43 @@ $('tabCadastro').addEventListener('click',()=>setTab(true));$('tabAcesso').addEv
 const live=/^\/indicacoes\/?$/.test(location.pathname);
 let enabled=false,busy=false;
 const feedback=t=>{$('feedback').textContent=t;};
-function buttons(){$('criar').disabled=!enabled||busy;$('entrar').disabled=!enabled||busy;$('sair').disabled=busy}
-function mostrarConta(logado){$('painel').hidden=!logado;$('formularios').hidden=logado;}
+function buttons(){$('criar').disabled=!enabled||busy;$('entrar').disabled=!enabled||busy;$('sair').disabled=busy;}
+function mostrarConta(logado){$('painel').hidden=!logado;$('formularios').hidden=logado;if(!logado){$('meu-link').value='';$('copiar').disabled=true;$('compartilhar').disabled=true;$('abrir-link').hidden=true;}}
 async function request(path,body){
  const r=await fetch('/indicacoes/'+path,{method:body?'POST':'GET',cache:'no-store',credentials:'same-origin',...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
  let data;try{data=await r.json()}catch{throw Error('Área temporariamente indisponível.')}
  if(!r.ok)throw Object.assign(Error(data.message||'Não foi possível concluir.'),{status:r.status});
  return data;
 }
+function exibirPainel(me){
+ if(typeof me.linkIndicacao!=='string'||!/^\/indicacoes\/convite\/[A-Za-z0-9_-]{24}$/.test(me.linkIndicacao))throw Error('Seu link ainda não está disponível.');
+ const url=new URL(me.linkIndicacao,location.origin).href;
+ $('meu-link').value=url;$('abrir-link').href=url;$('abrir-link').hidden=false;$('copiar').disabled=false;$('compartilhar').disabled=false;mostrarConta(true);
+}
+async function copiar(){
+ const field=$('meu-link');if(!field.value)return;
+ try{if(navigator.clipboard)await navigator.clipboard.writeText(field.value);else{field.focus();field.select();if(!document.execCommand('copy'))throw Error();}feedback('Link copiado.');}
+ catch{field.focus();field.select();feedback('Selecione e copie o endereço.');}
+}
+$('copiar').addEventListener('click',copiar);
+$('compartilhar').addEventListener('click',async()=>{
+ const url=$('meu-link').value;if(!url)return;
+ if(!navigator.share)return copiar();
+ try{await navigator.share({title:'BingoOn',url});}catch(e){if(e.name!=='AbortError')feedback('Não foi possível compartilhar. Use Copiar link.');}
+});
 async function run(fn){if(!enabled||busy)return;busy=true;buttons();try{await fn()}catch(e){feedback(e.message)}finally{busy=false;buttons()}}
 $('cadastro').addEventListener('submit',e=>{e.preventDefault();if(!live)return;run(async()=>{
  const cpf=$('cpf').value,telefone=$('phone').value;
  await request('api/cadastrar',{cpf,telefone,senha:$('senha').value,declaracao:$('declaracao').checked,maior18:$('maior18').checked});
  $('cadastro').reset();$('cpf-login').value=cpf;$('phone-login').value=telefone;setTab(false);$('senha-login').focus();feedback('Conta criada. Entre com sua senha.');
 })});
-$('acesso').addEventListener('submit',e=>{e.preventDefault();if(!live)return;run(async()=>{await request('api/login',{cpf:$('cpf-login').value,telefone:$('phone-login').value,senha:$('senha-login').value});$('acesso').reset();mostrarConta(true);feedback('Login realizado.');})});
+$('acesso').addEventListener('submit',e=>{e.preventDefault();if(!live)return;run(async()=>{await request('api/login',{cpf:$('cpf-login').value,telefone:$('phone-login').value,senha:$('senha-login').value});$('acesso').reset();exibirPainel(await request('api/me'));feedback('Login realizado.');})});
 $('sair').addEventListener('click',()=>run(async()=>{await request('api/logout',{});mostrarConta(false);setTab(false);feedback('Sessão encerrada.');}));
 async function iniciar(){
  if(!live){feedback('Prévia administrativa: nenhum dado será enviado.');return}
  try{const status=await request('status');enabled=status.enabled===true;buttons();
  if(!enabled){feedback('Área de indicações indisponível.');return}
- try{await request('api/me');mostrarConta(true)}catch(e){if(e.status!==401)feedback(e.message)}
+ try{exibirPainel(await request('api/me'))}catch(e){if(e.status!==401)feedback(e.message)}
  }catch(e){feedback(e.message)}
 }
 iniciar();
