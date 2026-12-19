@@ -3,7 +3,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const { randomBytes, timingSafeEqual, createHash } = require('node:crypto');
+const { randomBytes, timingSafeEqual, createHash, createHmac } = require('node:crypto');
 const {gerarCartela}=require('../../demo-site/model');
 const token = () => randomBytes(18).toString('hex');
 const integer = n => Number.isSafeInteger(n) && n >= 1 && n <= 1000;
@@ -13,6 +13,19 @@ function createDemo({masterPage, adminKey = token(), accessKey, adminCheck = () 
   const digits = v => typeof v==='string'&&/^[0-9.() -]{1,24}$/.test(v)?v.replace(/\D/g,''):'';
   const testCpf = v => /^000000000(0[1-9]|[1-9][0-9])$/.test(v);
   const testPhone = v => /^00[0-9]{9}$/.test(v);
+  // The private demonstration may accept a participant's own valid-format data.
+  // Never retain raw identifiers: an ephemeral secret protects low-entropy values.
+  const identitySecret=randomBytes(32);
+  const identityKey=(kind,value)=>createHmac('sha256',identitySecret).update(kind+':'+value).digest('hex');
+  const validCpf=v=>{
+    if(!/^\d{11}$/.test(v)||/^(\d)\1{10}$/.test(v))return false;
+    for(const n of [9,10]){
+      const sum=[...v.slice(0,n)].reduce((total,d,i)=>total+Number(d)*(n+1-i),0);
+      if((sum*10%11)%10!==Number(v[n]))return false;
+    }
+    return true;
+  };
+  const validPhone=v=>/^[1-9][1-9]9\d{8}$/.test(v);
   let settings = { enabled: true, cap: 100 };
   function session(key) {
     const account = accounts.get(key);
@@ -61,17 +74,21 @@ function createDemo({masterPage, adminKey = token(), accessKey, adminCheck = () 
         const id=token(), code=token().slice(0,16), ref=links.get(data.referral);
         const cpf=digits(data.cpf), phone=digits(data.phone);
         const identified=!!(accessKey||data.cpf||data.phone);
-        if(identified&&(!testCpf(cpf)||!testPhone(phone)))throw fail(400,'Use apenas CPF e telefone fictícios.');
-        if(identified&&(identities.has('cpf:'+cpf)||identities.has('phone:'+phone)))throw fail(409,'Cadastro de simulação já existe. Use o código de acesso.');
+        if(identified&&!(testCpf(cpf)&&testPhone(phone))){
+          if(!accessKey)throw fail(400,'Use apenas CPF e telefone fictícios.');
+          if(!validCpf(cpf))throw fail(400,'Informe um CPF válido (11 dígitos).');
+          if(!validPhone(phone))throw fail(400,'Informe um celular com DDD e 9 dígitos.');
+        }
+        if(identified&&(identities.has(identityKey('cpf',cpf))||identities.has(identityKey('phone',phone))))throw fail(409,'Cadastro de simulação já existe. Use o código de acesso.');
         const recovery=identified?randomBytes(12).toString('hex'):null;
         const account={code,referrer:ref||null,balance:0,firstRegular:false,id,recovery};
-        if(identified){identities.set('cpf:'+cpf,account);identities.set('phone:'+phone,account);}
+        if(identified){identities.set(identityKey('cpf',cpf),account);identities.set(identityKey('phone',phone),account);}
         accounts.set(id,account); links.set(code,account);
         return send(201,{token:id,...state(account),...(recovery?{recovery}:{} )});
       }
       if(method==='POST' && route==='/api/login'){
         const kind=data.kind, value=digits(data.value);
-        const a=['cpf','phone'].includes(kind)?identities.get(kind+':'+value):null;
+        const a=['cpf','phone'].includes(kind)?identities.get(identityKey(kind,value)):null;
         const supplied=Buffer.from(typeof data.recovery==='string'?data.recovery:'');
         const expected=Buffer.from(a?.recovery||'');
         if(!a||!expected.length||supplied.length!==expected.length||!timingSafeEqual(supplied,expected))throw fail(401,'Identificação ou código de simulação inválido.');
