@@ -642,6 +642,12 @@ app.use(async(req,res,next)=>{
 });
 // --- ROTAS DE ARQUIVOS ---
 require('./lib/demo-site').registrarDemo({app,express,licenca:licencaMaster,root:path.join(__dirname,'demo-site')});
+// Teste privado acessível pelo domínio normal; não altera venda, Pix ou sorteio.
+const indicacoesTeste=require('./sandbox/indicacoes/server.cjs').createDemo({
+ accessKey:crypto.randomBytes(24).toString('hex'), adminCheck:req=>req.session?.isAdmin===true,
+ masterPage:path.join(__dirname,'sandbox/indicacoes/admin.html')
+});
+app.use('/indicacoes-teste',indicacoesTeste.handler);
 app.get('/admin/anuncios.html', (req,res)=>res.status(403).type('text').send('Publicidade é gerenciada exclusivamente pelo painel Master.'));
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/dashboard', (req, res) => res.sendFile(path.join(__dirname, 'public', 'dashboard.html')));

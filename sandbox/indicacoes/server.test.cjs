@@ -51,3 +51,55 @@ test('fluxo de indicação fictícia ponta a ponta: confirmação, limites, repe
   assert.equal((await fetch(base+'/master')).status,200);
  }finally{await new Promise(resolve=>server.close(resolve));}
 });
+
+test('rota no site normal usa autorização administrativa e link privado de simulação',async()=>{
+ const http=require('node:http');
+ const {handler}=createDemo({accessKey:'private-test-link',adminCheck:req=>req.session?.isAdmin===true,masterPage:path.join(__dirname,'admin.html')});
+ // Simulate the mounted Express route and its already parsed JSON/session.
+ const server=http.createServer(async(req,res)=>{
+  if(!req.url.startsWith('/indicacoes-teste/')){res.writeHead(404);return res.end();}
+  req.url=req.url.slice('/indicacoes-teste'.length);
+  req.session={isAdmin:req.headers.cookie==='admin=fixture'};
+  if(req.method==='POST'){let raw='';for await(const chunk of req)raw+=chunk;req.body=JSON.parse(raw);}
+  return handler(req,res);
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const base='http://127.0.0.1:'+server.address().port+'/indicacoes-teste/';
+ async function request(route,headers={},data){
+  const r=await fetch(base+route,{redirect:'manual',method:data?'POST':'GET',headers:{'Content-Type':'application/json',...headers},...(data?{body:JSON.stringify(data)}:{})});
+  return {r,body:r.headers.get('content-type')?.includes('json')?await r.json():await r.text()};
+ }
+ try{
+  assert.equal((await request('master')).r.status,302);
+  assert.equal((await request('api/master')).r.status,401);
+  assert.equal((await request('api/accounts',{},{})).r.status,403);
+  const admin={Cookie:'admin=fixture'};
+  assert.equal((await request('master',admin)).r.status,200);
+  const m=await request('api/master',admin);
+  assert.equal(m.body.testPath,'/indicacoes-teste/#access=private-test-link');
+  assert.equal(m.r.headers.get('cache-control'),'no-store');
+  assert.equal((await request('api/master',admin,{enabled:true,cap:10})).r.status,403);
+  assert.equal((await request('api/master',{...admin,'X-Demo-Operation':'1'},{enabled:true,cap:10})).body.settings.cap,10);
+  const invite={'X-Demo-Access':'private-test-link'};
+  const a=(await request('api/accounts',invite,{cpf:'00000000001',phone:'00000000001'})).body;
+  const b=(await request('api/accounts',invite,{referral:a.code,cpf:'00000000002',phone:'00000000002'})).body;
+  const auth={...invite,Authorization:'Bearer '+b.token};
+  await request('api/orders',auth,{id:'purchase-01',kind:'regular',quantity:5});
+  await request('api/settle',auth,{id:'purchase-01',status:'confirmed'});
+  assert.equal((await request('api/me',{...invite,Authorization:'Bearer '+a.token})).body.balance,5);
+  assert.equal((await request('api/accounts',invite,{cpf:'00000000001',phone:'00000000003'})).r.status,409);
+  assert.equal((await request('api/login',invite,{kind:'cpf',value:'00000000001',recovery:'wrong'})).r.status,401);
+  for(const kind of ['cpf','phone']){
+    const result=await request('api/login',invite,{kind,value:'00000000001',recovery:a.recovery});
+    assert.equal(result.body.balance,5);
+    const room=await request('api/room',{...invite,Authorization:'Bearer '+result.body.token});
+    assert.equal(room.body.cards.length,5);
+    assert.equal(room.body.simulation,true);
+  }
+  assert.equal((await request('api/orders',auth,{id:'too-small',kind:'regular',quantity:4})).r.status,400);
+
+  assert.equal((await request('api/me',{Authorization:'Bearer '+a.token})).r.status,403);
+  assert.equal((await request('api/master',invite)).r.status,401);
+  assert.equal((await request('')).r.status,200);
+ }finally{await new Promise(resolve=>server.close(resolve));}
+});
