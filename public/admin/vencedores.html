@@ -8,6 +8,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/admin/layout.css?v=20261215">
 <script src="/admin/layout.js?v=20261215" defer></script>
+<style>
+    .filtro-vencedores {display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0;}
+    .filtro-vencedores select {max-width:100%; padding:8px 12px; border-radius:6px;}
+    .status-pagamento.status-simulado {background:#e5e7eb; color:#374151;}
+</style>
 <script src="/license-guard.js" defer></script></head>
 <body class="admin-panel-body">
 
@@ -20,11 +25,21 @@
             <div class="admin-section-toolbar">
                 <div>
                     <h2>Controle de Pagamentos</h2>
-                    <p>Lista de todos os vencedores do sistema. Use esta tela para marcar os pagamentos PIX como concluídos.</p>
+                    <p>Confira os pagamentos reais e resultados simulados, sem obrigação de pagamento.</p>
                 </div>
                 <button id="btn-limpar-vencedores" class="btn-comprar btn-perigo" style="width: auto; white-space: nowrap;">
                     Limpar Histórico
                 </button>
+            </div>
+            <div class="filtro-vencedores">
+                <label for="filtro-status-vencedores">Filtrar status:</label>
+                <select id="filtro-status-vencedores">
+                    <option value="">Todos</option>
+                    <option value="Pendente">Pendentes</option>
+                    <option value="Pago">Pagos</option>
+                    <option value="Demonstração">Demonstração</option>
+                    <option value="Virtual">Virtual</option>
+                </select>
             </div>
             <p id="status-atualizacao-vencedores" class="admin-table-hint" role="status">Consultando vencedores...</p>
             <p class="admin-table-hint">Deslize a tabela para ver todas as informações.</p><div class="tabela-relatorio-container" tabindex="0" role="region" aria-label="Tabela de vencedores">
@@ -50,7 +65,7 @@
         </section>
     </main>
 
-    <script src="vencedores.js?v=atualizacao1"></script>
+    <script src="vencedores.js?v=historico-demo1"></script>
 </body>
 
 </html>
