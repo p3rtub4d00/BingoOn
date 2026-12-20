@@ -6,6 +6,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnLimparVencedores = document.getElementById('btn-limpar-vencedores');
     // *** FIM DA MODIFICAÇÃO ***
 
+    const statusAtualizacao = document.getElementById('status-atualizacao-vencedores');
+    let consultaAtiva = false;
+    let operacaoAtiva = false;
+    let versaoConsulta = 0;
+    let ultimoResultado = null;
+    let renderizarNovamente = false;
+
+    function exibirStatus(texto) {
+        if (statusAtualizacao) statusAtualizacao.textContent = texto;
+    }
+
     // Função para buscar dados do relatório de vencedores
     async function carregarVencedores() {
         if (!tabelaCorpo) {
@@ -13,14 +24,16 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         
-        // Limpa a tabela antes de carregar
-        tabelaCorpo.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 20px;">Carregando dados...</td></tr>`;
-
+        if (consultaAtiva || operacaoAtiva) return;
+        consultaAtiva = true;
+        const versao = versaoConsulta;
         try {
             const response = await fetch('/admin/api/vencedores', {
-                headers: { 'Accept': 'application/json' }
+                headers: { 'Accept': 'application/json' },
+                cache: 'no-store'
             });
 
+            if (versao !== versaoConsulta) return;
             if (!response.ok) {
                  let errorMsg = `Erro ${response.status}`;
                  try { const errorData = await response.json(); errorMsg = errorData.message || errorMsg; } catch(e){}
@@ -34,16 +47,29 @@ document.addEventListener('DOMContentLoaded', () => {
             
             const data = await response.json();
             
-            if (data.success) {
-                // Preenche a tabela
-                preencherTabela(data.vencedores);
+            if (versao !== versaoConsulta) return;
+            if (data.success && Array.isArray(data.vencedores)) {
+                const resultado = JSON.stringify(data.vencedores);
+                if (renderizarNovamente || resultado !== ultimoResultado) {
+                    preencherTabela(data.vencedores);
+                    ultimoResultado = resultado;
+                    renderizarNovamente = false;
+                }
+                exibirStatus('Atualizado às ' + new Date().toLocaleTimeString('pt-BR'));
             } else {
                 throw new Error(data.message || "Erro ao buscar dados.");
             }
 
         } catch (error) {
+            if (versao !== versaoConsulta) return;
             console.error("Falha ao carregar vencedores:", error);
-            tabelaCorpo.innerHTML = `<tr><td colspan="7" style="text-align: center; color: red; padding: 20px;">Erro ao carregar vencedores: ${error.message}</td></tr>`;
+            exibirStatus('Não foi possível atualizar. Tentaremos novamente automaticamente.');
+            if (ultimoResultado === null) {
+                tabelaCorpo.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 20px;">Não foi possível carregar os vencedores.</td></tr>';
+            }
+        } finally {
+            consultaAtiva = false;
+            if (versao !== versaoConsulta && !operacaoAtiva) carregarVencedores();
         }
     }
 
@@ -84,6 +110,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Função para marcar um vencedor como pago
     async function marcarComoPago(id, botao) {
+        if (operacaoAtiva) return;
+        operacaoAtiva = true;
+        versaoConsulta++;
         botao.disabled = true;
         botao.textContent = 'Aguarde...';
 
@@ -122,6 +151,10 @@ document.addEventListener('DOMContentLoaded', () => {
             alert(`Erro ao salvar: ${error.message}`);
             botao.disabled = false;
             botao.textContent = 'Marcar como Pago';
+        } finally {
+            operacaoAtiva = false;
+            renderizarNovamente = true;
+            carregarVencedores();
         }
     }
 
@@ -154,6 +187,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
+            if (operacaoAtiva) return;
+            operacaoAtiva = true;
+            versaoConsulta++;
             // Desabilita o botão
             btnLimparVencedores.disabled = true;
             btnLimparVencedores.textContent = 'Apagando...';
@@ -171,8 +207,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (response.ok && result.success) {
                     alert(`Sucesso! ${result.changes} registros de vencedores foram apagados.`);
-                    // Recarrega os dados da tabela (que agora estarão vazios)
-                    carregarVencedores(); 
+                    // O histórico será recarregado ao finalizar a operação.
                 } else {
                     throw new Error(result.message || "Erro desconhecido do servidor.");
                 }
@@ -184,6 +219,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Reabilita o botão
                 btnLimparVencedores.disabled = false;
                 btnLimparVencedores.textContent = 'Limpar Histórico';
+                operacaoAtiva = false;
+                renderizarNovamente = true;
+                carregarVencedores();
             }
         });
     }
@@ -191,4 +229,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Carrega o relatório ao iniciar a página
     carregarVencedores();
+    setInterval(() => {
+        if (!document.hidden) carregarVencedores();
+    }, 15000);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) carregarVencedores();
+    });
+    window.addEventListener('focus', carregarVencedores);
 });
