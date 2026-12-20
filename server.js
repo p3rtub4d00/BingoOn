@@ -152,6 +152,13 @@ const VencedorSchema = new mongoose.Schema({
 VencedorSchema.virtual('id').get(function(){ return this._id.toHexString(); });
 VencedorSchema.set('toJSON', { virtuals: true });
 const Vencedor = mongoose.model('Vencedor', VencedorSchema);
+// Histórico exclusivamente administrativo: não integra comprovantes, pagamentos nem resultados públicos.
+const ResultadoDemonstracao = mongoose.model('ResultadoDemonstracao', new mongoose.Schema({
+    _id: String,
+    sorteio_id: String, premio: String, nome: String, cartela_id: String,
+    valor_premio: Number, premio_total: Number, quantidade_vencedores: Number,
+    numero_decisivo: Number, timestamp: Date
+}, { collection: 'resultados_demonstracao' }));
 const validacaoComprovante=require('./lib/validacao-comprovante').criarValidacaoComprovante({Vencedor,origin:process.env.BASE_URL,secret:process.env.COMPROVANTE_VALIDACAO_SECRET||process.env.SESSION_SECRET});
 
 // Comissões
@@ -1325,17 +1332,31 @@ app.post('/admin/api/vendas/limpar', checkAdmin, (req, res) => {
 });
 
 app.get('/admin/api/vencedores', checkAdmin, async (req, res) => {
-    const vencedores = await Vencedor.find().sort({ timestamp: -1 });
+    res.set('Cache-Control', 'no-store');
+    const [vencedores, demonstracoes] = await Promise.all([
+        Vencedor.find().sort({ timestamp: -1 }),
+        ResultadoDemonstracao.find().sort({ timestamp: -1 }).lean()
+    ]);
     const formatados = vencedores.map(v => ({
         ...v.toObject(),
         validacao_url: validacaoComprovante.link(v),
         data_formatada: formatarDataBR(v.timestamp),
         id: v._id 
     }));
+    for (const d of demonstracoes) {
+        formatados.push({
+            ...d, id: d._id, status_pagamento: 'Demonstração',
+            validacao_url: null, data_formatada: formatarDataBR(d.timestamp)
+        });
+    }
+    formatados.sort((a, b) => (new Date(b.timestamp).getTime() || 0) - (new Date(a.timestamp).getTime() || 0));
     res.json({ success: true, vencedores: formatados });
 });
 
 app.post('/admin/api/vencedor/pagar', checkAdmin, async (req, res) => {
+    if (typeof req.body?.id === 'string' && req.body.id.startsWith('demo:')) {
+        return res.status(409).json({ success: false, message: 'Demonstrações não geram pagamento.' });
+    }
     const pago = await Vencedor.findOneAndUpdate(
         { _id: req.body.id, status_pagamento: 'Pendente' }, { $set:{status_pagamento:'Pago',data_pagamento:new Date(),pago_por:req.session.usuario||req.session.adminUsuario||'admin'} });
     if (!pago) return res.status(409).json({ success: false, message: 'Não há pagamento pendente.' });
@@ -1344,7 +1365,8 @@ app.post('/admin/api/vencedor/pagar', checkAdmin, async (req, res) => {
 
 app.post('/admin/api/vencedores/limpar', checkAdmin, async (req, res) => {
     const r = await Vencedor.deleteMany({});
-    res.json({ success: true, changes: r.deletedCount });
+    const d = await ResultadoDemonstracao.deleteMany({});
+    res.json({ success: true, changes: r.deletedCount + d.deletedCount });
 });
 
 app.get('/admin/api/cambistas', checkAdmin, async (req, res) => {
@@ -2089,6 +2111,26 @@ async function premiarCartelasEmpatadas(sorteioId, premio, vencedores, premioTot
         quantidadeVencedores: partes.length, vencedores: resumo, premioTotal: Number(premioTotal)
     });
     if (demonstracao) {
+        // Registro separado, idempotente e sem dados de pagamento; uma falha de histórico
+        // não pode interromper a rodada de demonstração.
+        try {
+            await ResultadoDemonstracao.bulkWrite(partes.map(v => ({
+                updateOne: {
+                    filter: { _id: 'demo:' + crypto.createHash('sha256')
+                        .update(JSON.stringify([String(sorteioId), premio, v.chave])).digest('hex') },
+                    update: { $setOnInsert: {
+                        sorteio_id: String(sorteioId), premio, nome: v.nome,
+                        cartela_id: v.cartela.c_id, valor_premio: v.valor,
+                        premio_total: v.premioTotal, quantidade_vencedores: partes.length,
+                        numero_decisivo: numerosSorteados[numerosSorteados.length - 1],
+                        timestamp: new Date()
+                    } },
+                    upsert: true
+                }
+            })));
+        } catch (e) {
+            console.error('Falha ao registrar histórico de demonstração:', e.message);
+        }
         io.emit('resultadoDemonstracao', { premio, vencedores: resumo });
         return resumo;
     }
