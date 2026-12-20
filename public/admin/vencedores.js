@@ -7,6 +7,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // *** FIM DA MODIFICAÇÃO ***
 
     const statusAtualizacao = document.getElementById('status-atualizacao-vencedores');
+    const filtroStatus = document.getElementById('filtro-status-vencedores');
+    let registros = [];
     let consultaAtiva = false;
     let operacaoAtiva = false;
     let versaoConsulta = 0;
@@ -51,7 +53,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (data.success && Array.isArray(data.vencedores)) {
                 const resultado = JSON.stringify(data.vencedores);
                 if (renderizarNovamente || resultado !== ultimoResultado) {
-                    preencherTabela(data.vencedores);
+                    registros = data.vencedores;
+                    aplicarFiltro();
                     ultimoResultado = resultado;
                     renderizarNovamente = false;
                 }
@@ -73,37 +76,46 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function aplicarFiltro() {
+        const status = filtroStatus?.value || '';
+        preencherTabela(status ? registros.filter(v => v.status_pagamento === status) : registros);
+    }
+    filtroStatus?.addEventListener('change', () => {
+        if (ultimoResultado !== null) aplicarFiltro();
+    });
+
     // Função para preencher a tabela com os dados
     function preencherTabela(vencedores) {
         tabelaCorpo.innerHTML = ''; // Limpa "Carregando..."
         if (!vencedores || vencedores.length === 0) {
-            tabelaCorpo.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 20px;">Nenhum vencedor registrado ainda.</td></tr>`;
+            tabelaCorpo.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 20px;">Nenhum vencedor encontrado para este filtro.</td></tr>`;
             return;
         }
         
         vencedores.forEach(vencedor => {
             const linha = document.createElement('tr');
+            const simulado = vencedor.status_pagamento === 'Demonstração' || vencedor.status_pagamento === 'Virtual';
             
             // Define o conteúdo da linha
             linha.innerHTML = `
                 <td class="col-data">${vencedor.data_formatada || '--'}</td>
                 <td class="col-sorteio">${vencedor.sorteio_id}</td>
-                <td class="col-premio">${vencedor.premio}${vencedor.valor_premio != null ? `<br>${Number(vencedor.valor_premio).toLocaleString("pt-BR", {style:"currency", currency:"BRL"})}${vencedor.quantidade_vencedores > 1 ? ` — divisão entre ${vencedor.quantidade_vencedores} cartelas` : ""}` : ""}</td>
+                <td class="col-premio">${vencedor.premio}${vencedor.valor_premio != null ? `<br>${Number(vencedor.valor_premio).toLocaleString("pt-BR", {style:"currency", currency:"BRL"})}${vencedor.quantidade_vencedores > 1 ? ` — divisão entre ${vencedor.quantidade_vencedores} cartelas` : ""}${simulado ? ' (simulado)' : ''}` : ""}</td>
                 <td class="col-nome">${vencedor.nome.replace(/</g, "&lt;")}</td>
                 <td class="col-telefone">${vencedor.telefone || '--'}</td>
                 <td class="col-status">
-                    <span class="status-pagamento ${vencedor.status_pagamento === 'Pendente' ? 'status-pendente' : 'status-pago'}">
+                    <span class="status-pagamento ${vencedor.status_pagamento === 'Pendente' ? 'status-pendente' : simulado ? 'status-simulado' : 'status-pago'}">
                         ${vencedor.status_pagamento}
                     </span>
                 </td>
                 <td class="col-acao">
                     ${vencedor.status_pagamento === 'Pendente' 
                         ? `<button class="btn-pagar" data-id="${vencedor.id}">Marcar como Pago</button>`
-                        : vencedor.status_pagamento === 'Virtual' ? 'Sem pagamento' : `<button class="btn-pago" disabled>Pago</button>`
+                        : simulado ? 'Sem pagamento' : `<button class="btn-pago" disabled>Pago</button>`
                     }
                 </td>
             `;
-            if(vencedor.validacao_url){const link=document.createElement('a');link.href=vencedor.validacao_url;link.textContent='Conferir comprovante';link.target='_blank';link.rel='noopener noreferrer';link.className='btn-validar-comprovante';linha.querySelector('.col-acao').append(link);}
+            if(!simulado && vencedor.validacao_url){const link=document.createElement('a');link.href=vencedor.validacao_url;link.textContent='Conferir comprovante';link.target='_blank';link.rel='noopener noreferrer';link.className='btn-validar-comprovante';linha.querySelector('.col-acao').append(link);}
             tabelaCorpo.appendChild(linha);
         });
     }
@@ -175,7 +187,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btnLimparVencedores.addEventListener('click', async () => {
             
             // 1ª Confirmação
-            const confirm1 = confirm("TEM CERTEZA ABSOLUTA?\n\nEsta ação vai apagar TODO o histórico de VENCEDORES PERMANENTEMENTE.\n\nIsso não pode ser desfeito.");
+            const confirm1 = confirm("TEM CERTEZA ABSOLUTA?\n\nEsta ação vai apagar TODO o histórico de VENCEDORES, inclusive as demonstrações, PERMANENTEMENTE.\n\nIsso não pode ser desfeito.");
             if (!confirm1) {
                 return;
             }
